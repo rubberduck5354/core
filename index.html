@@ -344,6 +344,13 @@
     .menu-center { margin-top: 28px; }
   }
 
+
+  #room-clear-overlay{position:fixed;inset:0;z-index:150;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;clip-path:inset(50% 0 50% 0);background:rgba(8,6,5,.90);opacity:0}
+  #room-clear-overlay .room-clear-text{color:#f5e4c9;font:bold 28px Georgia,serif;letter-spacing:8px;text-shadow:0 0 18px rgba(255,159,59,.34);white-space:nowrap;transform:translateY(8px) scaleX(.96)}
+  #room-clear-overlay.show{animation:roomClearWipe 2.16s cubic-bezier(.2,.8,.2,1) forwards}
+  #room-clear-overlay.show .room-clear-text{animation:roomClearText 2.16s cubic-bezier(.18,.84,.22,1) forwards}
+  @keyframes roomClearWipe{0%{clip-path:inset(50% 0 50% 0);opacity:0;transform:translateY(0)}12%{clip-path:inset(44% 0 44% 0);opacity:1}42%{clip-path:inset(0 0 0 0);opacity:1}72%{clip-path:inset(0);opacity:1;transform:translateY(0)}100%{clip-path:inset(0);opacity:0;transform:translateY(-100%)}}
+  @keyframes roomClearText{0%{opacity:0;transform:translateY(8px) scaleX(.96)}38%{opacity:1;transform:translateY(0) scaleX(1)}72%{opacity:1;transform:translateY(0) scaleX(1)}100%{opacity:0;transform:translateY(-58px) scaleX(1.02)}}
 </style>
 </head>
 <body>
@@ -390,6 +397,7 @@
     <button id="regen">던전 재생성</button>
   </div>
   <div id="stage">
+    <div id="room-clear-overlay" aria-hidden="true"><div class="room-clear-text">ROOM CLEAR</div></div>
     <canvas id="viewport"></canvas>
     
     <!-- 플레이어 상태 -->
@@ -610,7 +618,7 @@
     hpRegen: 0,
     moveSpeed: 5,
     damage: 10,
-    fireRate: 6,
+    fireRate: 4,
     magazine: 12,
     reloadTime: 1.0,
     projectileSpeed: 11,
@@ -637,6 +645,8 @@
   };
 
   const projectiles = [];
+  const enemies = [];
+  const enemyDeathVfx = [];
   const muzzleVfx = [];
   const keys = {};
   let mouseDown = false;
@@ -644,9 +654,12 @@
   let screenShakeTime = 0;
   let screenShakeX = 0;
   let screenShakeY = 0;
+  let screenShakeDecay = 22;
 
   // 발사 순간의 조명 펄스. 도형을 만들지 않고 주변 밝기만 변화시킨다.
   let shotLight = 0;
+  let roomClearTimer = 0;
+  const roomClearOverlay = document.getElementById('room-clear-overlay');
   let lastTime = performance.now();
 
   function key(x, y) { return x + ',' + y; }
@@ -755,6 +768,203 @@
     return { x: (wx - camera.x) * tileSize, y: (wy - camera.y) * tileSize };
   }
 
+  // ============================================================
+  // 일반 적 (폰)
+  // 실제 체스말처럼 보이는 단순한 마블 폰 실루엣.
+  // 플레이어를 향해 추적하고, 가까워지면 근접 공격한다.
+  // ============================================================
+  const ENEMY_STATS = {
+    pawn: {
+      hp: 34,
+      speed: 1.85,
+      radius: 0.34,
+      attackRange: 0.82,
+      damage: 9,
+      attackCooldown: 0.95
+    }
+  };
+
+  function clearEnemies() {
+    enemies.length = 0;
+    enemyDeathVfx.length = 0;
+  }
+
+  function spawnRoomEnemies() {
+    clearEnemies();
+    const room = getCurrentRoom();
+    if (!room || room.cleared || room.type === 'start') return;
+    room.entered = true;
+    room.locked = true;
+
+    // 방이 작을수록 적 수를 줄여 시작부터 과밀해지지 않게 한다.
+    const area = room.w * room.h;
+    const baseCount = room.type === 'start' ? 3 : 4;
+    const count = Math.min(10, baseCount + Math.max(0, area - 1));
+    const dims = getCurrentRoomDimensions(room);
+    const minX = 1.6, maxX = dims.widthTiles - 0.6;
+    const minY = 1.6, maxY = dims.heightTiles - 0.6;
+
+    for (let i = 0; i < count; i++) {
+      let x = 0, y = 0, tries = 0;
+      do {
+        x = minX + Math.random() * Math.max(0.01, maxX - minX);
+        y = minY + Math.random() * Math.max(0.01, maxY - minY);
+        tries++;
+      } while (
+        tries < 40 &&
+        (Math.hypot(x - player.x, y - player.y) < 4.5 ||
+         enemies.some(e => Math.hypot(e.x - x, e.y - y) < 1.5))
+      );
+
+      const st = ENEMY_STATS.pawn;
+      enemies.push({
+        type: 'pawn',
+        x, y,
+        radius: st.radius,
+        hp: st.hp,
+        maxHp: st.hp,
+        speed: st.speed * (0.92 + Math.random() * 0.16),
+        attackRange: st.attackRange,
+        damage: st.damage,
+        attackCooldown: st.attackCooldown,
+        attackTimer: Math.random() * 0.5,
+        hitFlash: 0,
+        death: 0,
+        seed: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function startRoomEncounter(room = getCurrentRoom()) {
+    if (!room || room.type === 'start' || room.cleared) return;
+    room.entered = true;
+    room.locked = true;
+    spawnRoomEnemies();
+  }
+
+  function triggerScreenShake(magnitude, duration = 0.12, decayRate = 22) {
+    const a = Math.random() * Math.PI * 2;
+    screenShake = magnitude;
+    screenShakeX = Math.cos(a) * magnitude;
+    screenShakeY = Math.sin(a) * magnitude;
+    screenShakeTime = Math.max(screenShakeTime, duration);
+    screenShakeDecay = Math.min(screenShakeDecay, decayRate);
+  }
+
+  function triggerRoomClear(room = getCurrentRoom()) {
+    if (!room || room.type === 'start' || room.cleared) return;
+    room.cleared = true;
+    room.locked = false;
+    roomClearTimer = 2.16;
+    roomClearOverlay.classList.remove('show');
+    void roomClearOverlay.offsetWidth;
+    roomClearOverlay.classList.add('show');
+  }
+
+  function updateEnemies(dt) {
+    const room = getCurrentRoom();
+    if (!room) return;
+    const dims = getCurrentRoomDimensions(room);
+    const left = 1 + 0.5;
+    const right = 1 + dims.widthTiles - 0.5;
+    const top = 1 + 0.5;
+    const bottom = 1 + dims.heightTiles - 0.5;
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (e.death > 0) {
+        e.death -= dt;
+        if (e.death <= 0) {
+          spawnEnemyDeathVfx(e);
+          enemies.splice(i, 1);
+          triggerScreenShake((9 + Math.random() * 9) * 3.0, 0.36, 11);
+          if (enemies.length === 0) triggerRoomClear(room);
+        }
+        continue;
+      }
+
+      e.hitFlash = Math.max(0, e.hitFlash - dt * 7);
+      e.attackTimer = Math.max(0, e.attackTimer - dt);
+
+      const dx = player.x - e.x;
+      const dy = player.y - e.y;
+      const dist = Math.hypot(dx, dy) || 0.0001;
+
+      if (dist > e.attackRange) {
+        const nx = dx / dist, ny = dy / dist;
+        let ex = e.x + nx * e.speed * dt;
+        let ey = e.y + ny * e.speed * dt;
+        ex = Math.max(left, Math.min(right, ex));
+        ey = Math.max(top, Math.min(bottom, ey));
+        e.x = ex;
+        e.y = ey;
+      } else if (e.attackTimer <= 0 && player.hp > 0) {
+        player.hp = Math.max(0, player.hp - e.damage);
+        e.attackTimer = e.attackCooldown;
+        updatePlayerStatus();
+      }
+
+      // 서로 완전히 겹치지 않도록 아주 가볍게 밀어낸다.
+      for (let j = 0; j < enemies.length; j++) {
+        if (i === j) continue;
+        const o = enemies[j];
+        if (o.death > 0) continue;
+        const ox = e.x - o.x, oy = e.y - o.y;
+        const od = Math.hypot(ox, oy) || 0.0001;
+        const minDist = e.radius + o.radius - 0.04;
+        if (od < minDist) {
+          const push = (minDist - od) * 0.5;
+          e.x += (ox / od) * push;
+          e.y += (oy / od) * push;
+        }
+      }
+    }
+  }
+
+  function damageEnemy(enemy, amount) {
+    if (enemy.death > 0) return;
+    enemy.hp -= amount;
+    enemy.hitFlash = 1;
+    if (enemy.hp <= 0) {
+      enemy.hp = 0;
+      enemy.death = 0.28;
+    }
+  }
+
+  function spawnEnemyDeathVfx(enemy) {
+    const pieces = 13;
+    for (let i = 0; i < pieces; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const speed = 1.2 + Math.random() * 2.5;
+      enemyDeathVfx.push({
+        x: enemy.x,
+        y: enemy.y - 0.2,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed - (0.35 + Math.random() * 0.65),
+        life: 0.65 + Math.random() * 0.45,
+        maxLife: 1.0,
+        size: 0.055 + Math.random() * 0.10,
+        rot: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 6,
+        shade: Math.random()
+      });
+    }
+  }
+
+  function updateEnemyDeathVfx(dt) {
+    for (let i = enemyDeathVfx.length - 1; i >= 0; i--) {
+      const p = enemyDeathVfx[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 2.4 * dt;
+      p.vx *= Math.pow(0.12, dt);
+      p.vy *= Math.pow(0.18, dt);
+      p.rot += p.spin * dt;
+      if (p.life <= 0) enemyDeathVfx.splice(i, 1);
+    }
+  }
+
   function applyDifficulty() {
     const diff = DIFFICULTY[selectedDifficulty] || DIFFICULTY.normal;
     player.maxHp = diff.maxHp;
@@ -774,7 +984,7 @@
 
     const diff = DIFFICULTY[selectedDifficulty] || DIFFICULTY.normal;
     const count = diff.roomCountMin + Math.floor(Math.random() * (diff.roomCountMax - diff.roomCountMin + 1));
-    const start = { x: 0, y: 0, w: 1, h: 1, type: 'start', connections: {} };
+    const start = { x: 0, y: 0, w: 1, h: 1, type: 'start', connections: {}, entered: true, cleared: true, locked: false };
     rooms.set('0,0', start);
 
     let frontier = [start];
@@ -840,6 +1050,10 @@
     discoveredRooms.add(currentKey);
     resizeViewport();
     setPlayerToRoomCenter();
+    start.entered = true;
+    start.cleared = true;
+    start.locked = false;
+    clearEnemies();
     updateHUD();
     renderMinimap();
   }
@@ -885,7 +1099,7 @@
       y = Math.round(base.y + (base.h - shape.h) / 2);
     }
 
-    return { x, y, w: shape.w, h: shape.h, type: 'normal', connections: {} };
+    return { x, y, w: shape.w, h: shape.h, type: 'normal', connections: {}, entered: false, cleared: false, locked: false };
   }
 
   function isInsideDungeonBounds(room) {
@@ -928,6 +1142,11 @@
   function update(dt) {
     if (mapOpen) return;
 
+    if (roomClearTimer > 0) {
+      roomClearTimer = Math.max(0, roomClearTimer - dt);
+      if (roomClearTimer <= 0) roomClearOverlay.classList.remove('show');
+    }
+
     let dx = 0, dy = 0;
     if (keys['w'] || keys['arrowup']) dy -= 1;
     if (keys['s'] || keys['arrowdown']) dy += 1;
@@ -950,22 +1169,22 @@
     const midY = 1 + dims.heightTiles / 2;
 
     if (nx < innerLeft) {
-      if (room.connections.W && Math.abs(ny - midY) < doorSize / 2) {
+      if (!room.locked && room.connections.W && Math.abs(ny - midY) < doorSize / 2) {
         if (nx < 0.5) return switchRoom('W');
       } else nx = innerLeft;
     }
     if (nx > innerRight) {
-      if (room.connections.E && Math.abs(ny - midY) < doorSize / 2) {
+      if (!room.locked && room.connections.E && Math.abs(ny - midY) < doorSize / 2) {
         if (nx > dims.totalW - 0.5) return switchRoom('E');
       } else nx = innerRight;
     }
     if (ny < innerTop) {
-      if (room.connections.N && Math.abs(nx - midX) < doorSize / 2) {
+      if (!room.locked && room.connections.N && Math.abs(nx - midX) < doorSize / 2) {
         if (ny < 0.5) return switchRoom('N');
       } else ny = innerTop;
     }
     if (ny > innerBottom) {
-      if (room.connections.S && Math.abs(nx - midX) < doorSize / 2) {
+      if (!room.locked && room.connections.S && Math.abs(nx - midX) < doorSize / 2) {
         if (ny > dims.totalH - 0.5) return switchRoom('S');
       } else ny = innerBottom;
     }
@@ -980,6 +1199,8 @@
     centerCameraOnPlayer(false);
     updateWeapon(dt);
     updateProjectiles(dt);
+    updateEnemies(dt);
+    updateEnemyDeathVfx(dt);
     updateMuzzleVfx(dt);
 
     // 발사 조명은 매우 짧게 감쇠시켜 연사에서도 자연스럽게 겹친다.
@@ -987,12 +1208,13 @@
 
     if (screenShakeTime > 0) {
       screenShakeTime -= dt;
-      const decay = Math.max(0, 1 - dt * 22);
+      const decay = Math.max(0, 1 - dt * screenShakeDecay);
       screenShake *= decay;
       screenShakeX *= decay;
       screenShakeY *= decay;
     } else {
       screenShake = 0; screenShakeX = 0; screenShakeY = 0;
+      screenShakeDecay = 22;
     }
   }
 
@@ -1038,6 +1260,7 @@
     screenShakeX = Math.cos(shakeAngle) * shakeMagnitudePx;
     screenShakeY = Math.sin(shakeAngle) * shakeMagnitudePx;
     screenShakeTime = 0.12;
+    screenShakeDecay = 22;
 
     player.ammo -= 1;
     player.fireCooldown = 1 / player.fireRate;
@@ -1062,7 +1285,19 @@
       const p = projectiles[i];
       p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
       const inside = p.x >= 1 && p.x <= dims.totalW - 1 && p.y >= 1 && p.y <= dims.totalH - 1;
-      if (!inside || p.life <= 0) projectiles.splice(i, 1);
+
+      let hitEnemy = false;
+      for (const enemy of enemies) {
+        if (enemy.death > 0) continue;
+        const dist = Math.hypot(enemy.x - p.x, enemy.y - p.y);
+        if (dist <= enemy.radius + p.radius) {
+          damageEnemy(enemy, p.damage);
+          hitEnemy = true;
+          break;
+        }
+      }
+
+      if (hitEnemy || !inside || p.life <= 0) projectiles.splice(i, 1);
     }
   }
 
@@ -1120,11 +1355,17 @@
     currentKey = key(target.x, target.y);
     discoveredRooms.add(currentKey);
     projectiles.length = 0; muzzleVfx.length = 0;
+    clearEnemies();
     player.reloading = false; player.reloadTimer = 0;
 
     resizeViewport();
     const spawn = getSpawnFromDirection(target, dir);
     player.x = spawn.x; player.y = spawn.y;
+    if (target.type !== 'start' && !target.cleared && !target.entered) {
+      startRoomEncounter(target);
+    } else {
+      target.locked = !target.cleared && target.type !== 'start';
+    }
     centerCameraOnPlayer(true);
     updateHUD(); renderMinimap();
   }
@@ -1161,6 +1402,8 @@
 
     renderWalls(room);
     renderProjectiles();
+    renderEnemies();
+    renderEnemyDeathVfx();
     renderMuzzleVfx();
     renderPlayer();
     renderLighting();
@@ -1210,6 +1453,18 @@
       ctx.fillStyle = '#e5b842'; ctx.fillRect(w - borderWidth, gap, borderWidth, doorSize);
     }
 
+    if (room.locked) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(75, 31, 24, 0.92)';
+      ctx.strokeStyle = 'rgba(184, 76, 38, 0.58)';
+      ctx.lineWidth = 2;
+      if (room.connections.N) { const gap=(w-doorSize)/2; ctx.fillRect(gap+4, tileSize*.40, doorSize-8, tileSize*.20); ctx.strokeRect(gap+4, tileSize*.40, doorSize-8, tileSize*.20); }
+      if (room.connections.S) { const gap=(w-doorSize)/2; ctx.fillRect(gap+4, h-tileSize*.60, doorSize-8, tileSize*.20); ctx.strokeRect(gap+4, h-tileSize*.60, doorSize-8, tileSize*.20); }
+      if (room.connections.W) { const gap=(h-doorSize)/2; ctx.fillRect(tileSize*.40, gap+4, tileSize*.20, doorSize-8); ctx.strokeRect(tileSize*.40, gap+4, tileSize*.20, doorSize-8); }
+      if (room.connections.E) { const gap=(h-doorSize)/2; ctx.fillRect(w-tileSize*.60, gap+4, tileSize*.20, doorSize-8); ctx.strokeRect(w-tileSize*.60, gap+4, tileSize*.20, doorSize-8); }
+      ctx.restore();
+    }
+
     ctx.strokeStyle = 'rgba(106, 84, 66, 0.88)';
     ctx.lineWidth = 3;
     ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
@@ -1248,6 +1503,113 @@
         ctx.shadowBlur = 12; ctx.shadowColor = 'rgba(255,151,54,0.9)'; ctx.fillStyle = '#ffd39a';
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
+    }
+  }
+
+  function renderEnemies() {
+    for (const e of enemies) {
+      const sx = e.x * tileSize;
+      const sy = e.y * tileSize;
+      const s = tileSize * (0.42 + 0.02 * Math.sin(e.seed + performance.now() * 0.004));
+      const fall = e.death > 0 ? (1 - e.death / 0.28) : 0;
+      const tilt = fall * ((Math.sin(e.seed) >= 0 ? 1 : -1) * 0.34);
+
+      ctx.save();
+      ctx.translate(sx, sy + fall * tileSize * 0.16);
+      ctx.rotate(tilt);
+
+      // 부드러운 그림자
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(0, tileSize * 0.37, s * 0.86, s * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 체스 폰의 마블 실루엣
+      const bodyGrad = ctx.createLinearGradient(-s, -s * 0.2, s, s * 0.7);
+      bodyGrad.addColorStop(0, e.hitFlash > 0 ? '#fff4dd' : '#ece7df');
+      bodyGrad.addColorStop(0.38, e.hitFlash > 0 ? '#d8c8b5' : '#beb8af');
+      bodyGrad.addColorStop(1, '#65615d');
+      ctx.fillStyle = bodyGrad;
+
+      // 몸통
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.38, -s * 0.05);
+      ctx.bezierCurveTo(-s * 0.42, s * 0.12, -s * 0.36, s * 0.26, -s * 0.60, s * 0.56);
+      ctx.quadraticCurveTo(0, s * 0.76, s * 0.60, s * 0.56);
+      ctx.bezierCurveTo(s * 0.36, s * 0.26, s * 0.42, s * 0.12, s * 0.38, -s * 0.05);
+      ctx.closePath();
+      ctx.fill();
+
+      // 목
+      ctx.fillRect(-s * 0.20, -s * 0.18, s * 0.40, s * 0.27);
+
+      // 머리
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.42, s * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 베이스
+      ctx.beginPath();
+      ctx.ellipse(0, s * 0.60, s * 0.62, s * 0.17, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 마블 결 / 하이라이트
+      ctx.strokeStyle = 'rgba(255,255,255,0.30)';
+      ctx.lineWidth = Math.max(1, tileSize * 0.018);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.28, -s * 0.03);
+      ctx.quadraticCurveTo(-s * 0.08, s * 0.15, -s * 0.22, s * 0.39);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(45,41,38,0.72)';
+      ctx.lineWidth = Math.max(1, tileSize * 0.022);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.62, s * 0.59);
+      ctx.quadraticCurveTo(0, s * 0.78, s * 0.62, s * 0.59);
+      ctx.stroke();
+
+      // 체스말 다운 어두운 접지감
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = '#2f2925';
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.48, s * 0.30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // HP 바는 전투 테스트에 필요한 최소 HUD로만 표시
+      if (e.hp < e.maxHp && fall < 0.3) {
+        const barW = s * 1.15;
+        const barH = Math.max(2, tileSize * 0.055);
+        const barY = -s * 0.93;
+        ctx.fillStyle = 'rgba(15,12,10,0.78)';
+        ctx.fillRect(-barW / 2, barY, barW, barH);
+        ctx.fillStyle = '#c56b46';
+        ctx.fillRect(-barW / 2, barY, barW * Math.max(0, e.hp / e.maxHp), barH);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function renderEnemyDeathVfx() {
+    for (const p of enemyDeathVfx) {
+      const t = Math.max(0, p.life / p.maxLife);
+      const spX = p.x * tileSize;
+      const spY = p.y * tileSize;
+      ctx.save();
+      ctx.translate(spX, spY);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.min(1, t * 1.35);
+      const c = p.shade < 0.22 ? '#f4efe7' : (p.shade < 0.7 ? '#b8b0a8' : '#77716c');
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(-p.size * tileSize, -p.size * 0.55 * tileSize);
+      ctx.lineTo(p.size * 0.8 * tileSize, -p.size * 0.20 * tileSize);
+      ctx.lineTo(p.size * 0.35 * tileSize, p.size * tileSize);
+      ctx.lineTo(-p.size * 0.7 * tileSize, p.size * 0.6 * tileSize);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -1570,14 +1932,30 @@
   function teleportToRoom(target) {
     const targetKey = key(target.x, target.y);
     if (!discoveredRooms.has(targetKey)) return;
+    const currentRoom = getCurrentRoom();
+    if (currentRoom && currentRoom.locked && targetKey !== currentKey) return;
+
+    const changedRoom = targetKey !== currentKey;
     currentKey = targetKey;
     discoveredRooms.add(targetKey);
-    projectiles.length = 0;
-    muzzleVfx.length = 0;
-    player.reloading = false;
-    player.reloadTimer = 0;
+    if (changedRoom) {
+      projectiles.length = 0;
+      muzzleVfx.length = 0;
+      clearEnemies();
+      player.reloading = false;
+      player.reloadTimer = 0;
+    }
     resizeViewport();
     setPlayerToRoomCenter();
+    if (changedRoom) {
+      if (target.type === 'start' || target.cleared) {
+        target.locked = false;
+      } else {
+        target.entered = true;
+        target.locked = true;
+        spawnRoomEnemies();
+      }
+    }
     updateHUD();
     renderMinimap();
     closeMap(true);
