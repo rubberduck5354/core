@@ -1084,7 +1084,7 @@
   })();
   const isTouchDevice = isMobileDevice; // 기존 게임 로직과의 호환용 별칭
   const JOY_RADIUS = 52;      // 조이스틱 최대 반경(px)
-  const JOY_AIM_DEADZONE = 0.28; // 조준 스틱: 이 값 이상 밀어야 조준/발사로 인정
+  const JOY_AIM_DEADZONE = 0.65; // 조준 스틱: 짧게 당기면 조준만, 반경의 65% 이상 길게 당길 때만 발사
   const touchMove = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0 }; // x/y: -1..1 정규화
   const touchAim = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0, angle: 0, firing: false, lastFireAngle: 0 };
   // ============================================================
@@ -3975,6 +3975,7 @@
       state.y = norm > 0 ? Math.sin(angle) * norm : 0;
       if (isAimStick) {
         state.angle = angle;
+        // 조이스틱형 전력질주처럼 짧은 입력은 조준만 하고, 충분히 길게 당겼을 때만 격발한다.
         state.firing = norm >= JOY_AIM_DEADZONE;
       }
     }
