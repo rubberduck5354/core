@@ -2,6 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050404">
 <title>Dark Dungeon Prototype - 14x14 Room Engine</title>
 <style>
   :root {
@@ -11,18 +16,25 @@
     --hud-bg: rgba(10, 8, 12, 0.88);
     --hud-border: #4a3b30;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%; height: 100%;
     background: var(--bg-dark);
     color: #e2d7c5;
     font-family: 'Courier New', monospace;
     overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
   }
   #app {
-    width: 100vw; height: 100vh;
+    width: 100vw; height: 100dvh;
     display: flex; flex-direction: column;
     position: relative;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   #topbar {
     height: 48px; background: #0f0c0a;
@@ -38,6 +50,7 @@
     cursor: pointer; border-radius: 4px; transition: 0.2s;
   }
   button:hover { background: #3d3028; border-color: var(--gold); }
+  button:active { transform: translateY(1px); filter: brightness(1.08); }
 
   #stage {
     flex: 1; position: relative;
@@ -51,6 +64,7 @@
     cursor: none; /* 커스텀 크로스헤어 사용 */
     background: #191411;
     box-shadow: none;
+    touch-action: none;
   }
 
   /* HUD Elements */
@@ -212,6 +226,85 @@
     font-size: 9px; letter-spacing: 0.8px;
   }
   .map-footer b { color: #e3a052; }
+
+  /* ==================== 모바일 터치 컨트롤 ==================== */
+  #touch-controls {
+    position: absolute; inset: 0; z-index: 150;
+    display: none;
+    pointer-events: none;
+  }
+  #app.touch-mode #touch-controls { display: block; }
+  #app.touch-mode canvas#viewport { cursor: default; }
+
+  .joy-zone {
+    position: absolute; bottom: 0; width: 48%; height: 52%;
+    pointer-events: auto;
+  }
+  #joy-move-zone { left: 0; }
+  #joy-aim-zone { right: 0; }
+
+  .joy-base {
+    position: absolute; width: 104px; height: 104px; border-radius: 50%;
+    background: rgba(20,16,14,0.4);
+    border: 2px solid rgba(190,150,100,0.4);
+    box-shadow: 0 0 20px rgba(0,0,0,0.45), inset 0 0 14px rgba(0,0,0,0.4);
+    transform: translate(-50%,-50%);
+    display: none;
+  }
+  .joy-base.active { display: block; }
+  #joy-aim-base.active { border-color: rgba(224,96,38,0.65); }
+  .joy-knob {
+    position: absolute; width: 46px; height: 46px; border-radius: 50%;
+    left: 50%; top: 50%; transform: translate(-50%,-50%);
+    background: radial-gradient(circle at 35% 30%, #ffe6bd, #b17f45);
+    border: 2px solid rgba(255,214,150,0.75);
+    box-shadow: 0 0 12px rgba(255,170,60,0.4);
+  }
+  #joy-aim-base .joy-knob {
+    background: radial-gradient(circle at 35% 30%, #ffcf9e, #e06026);
+    border-color: rgba(255,180,120,0.8);
+  }
+
+  #touch-actions {
+    position: absolute; right: 16px; bottom: 54%;
+    display: flex; flex-direction: column; gap: 10px;
+    pointer-events: auto;
+    align-items: flex-end;
+  }
+  #touch-topbuttons {
+    position: absolute; top: 8px; right: 8px;
+    display: flex; gap: 8px;
+    pointer-events: auto;
+  }
+  .touch-btn {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: rgba(36,29,24,0.78); border: 2px solid var(--hud-border);
+    color: var(--gold); font: bold 10px 'Courier New', monospace;
+    letter-spacing: 0.5px;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; line-height: 1.1;
+    user-select: none;
+  }
+  .touch-btn:active { background: rgba(61,48,40,0.92); border-color: var(--gold); }
+  .touch-btn.small {
+    width: 40px; height: 32px; border-radius: 6px; font-size: 9px;
+  }
+
+  @media (max-width: 820px), (pointer: coarse) {
+    #topbar { height: 40px; padding: 0 10px; }
+    #topbar h1 { font-size: 10px; letter-spacing: 1px; }
+    #topbar .sub { display: none; }
+    #topbar #regen { padding: 5px 8px; font-size: 9px; }
+    #player-status { width: 158px; top: 10px; left: 10px; padding: 3px 8px 5px; }
+    .hp-value { font-size: 11px; }
+    .hp-label { font-size: 7px; }
+    .stat-grid { gap: 2px 6px; }
+    .stat-key { font-size: 6px; }
+    .stat-value { font-size: 8px; }
+    #minimap-card { display: none; }
+    #promotion-hud { display: none; }
+    #map-panel { width: 100vw; height: 100dvh; }
+  }
 
   /* ==================== PROMOTION / STYLE HUD ==================== */
   #promotion-hud {
@@ -515,6 +608,7 @@
     transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
   }
   .difficulty-card:hover { transform: translateY(-3px); border-color: rgba(229,184,66,.65); }
+  .difficulty-card:active { transform: translateY(-1px) scale(.995); }
   .difficulty-card.selected {
     transform: translateY(-3px);
     border-color: #d99138;
@@ -615,6 +709,24 @@
   <div id="stage">
     <div id="room-clear-overlay" aria-hidden="true"><div class="room-clear-text">ROOM CLEAR</div></div>
     <canvas id="viewport"></canvas>
+
+    <!-- 모바일 터치 컨트롤: 왼쪽 이동 조이스틱, 오른쪽 조준/발사 조이스틱 -->
+    <div id="touch-controls" aria-hidden="true">
+      <div id="joy-move-zone" class="joy-zone">
+        <div id="joy-move-base" class="joy-base"><div class="joy-knob"></div></div>
+      </div>
+      <div id="joy-aim-zone" class="joy-zone">
+        <div id="joy-aim-base" class="joy-base"><div class="joy-knob"></div></div>
+      </div>
+      <div id="touch-actions">
+        <div id="btn-dash" class="touch-btn">DASH</div>
+        <div id="btn-reload" class="touch-btn">RELOAD</div>
+      </div>
+      <div id="touch-topbuttons">
+        <div id="btn-map" class="touch-btn small">MAP</div>
+        <div id="btn-regen-touch" class="touch-btn small">NEW</div>
+      </div>
+    </div>
     
     <!-- 플레이어 상태 -->
     <div id="player-status">
@@ -937,6 +1049,25 @@
   let mapScale = 72;
   let mapDownRoomKey = null;
   let mouse = { x: 0, y: 0 };
+
+  // ---- 모바일 듀얼 조이스틱 상태 ----
+  // 터치 입력을 지원한다는 이유만으로 모바일로 취급하지 않는다.
+  // 터치스크린 노트북/데스크톱에서는 마우스·키보드 UI를 그대로 유지하고,
+  // 실제 휴대폰/태블릿 계열에서만 조이스틱과 터치 액션을 활성화한다.
+  const isMobileDevice = (() => {
+    const ua = navigator.userAgent || '';
+    const platform = navigator.platform || '';
+    const touchPoints = navigator.maxTouchPoints || navigator.msMaxTouchPoints || 0;
+    const mobileUA = /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(ua);
+    // iPadOS는 데스크톱 Safari UA에서 Macintosh/MacIntel로 보일 수 있다.
+    const iPadOS = /Mac/i.test(platform) && touchPoints > 1;
+    return touchPoints > 0 && (mobileUA || iPadOS);
+  })();
+  const isTouchDevice = isMobileDevice; // 기존 게임 로직과의 호환용 별칭
+  const JOY_RADIUS = 52;      // 조이스틱 최대 반경(px)
+  const JOY_AIM_DEADZONE = 0.28; // 조준 스틱: 이 값 이상 밀어야 조준/발사로 인정
+  const touchMove = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0 }; // x/y: -1..1 정규화
+  const touchAim = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0, angle: 0, firing: false };
   // ============================================================
   // 플레이어 기본 능력치 / 전투 기본값
   // 기획서에는 일부 고정 수치가 없어 프로토타입용 초기값으로 지정.
@@ -2225,6 +2356,7 @@
     if (keys['s'] || keys['arrowdown']) dy += 1;
     if (keys['a'] || keys['arrowleft']) dx -= 1;
     if (keys['d'] || keys['arrowright']) dx += 1;
+    if (dx === 0 && dy === 0 && touchMove.active) { dx = touchMove.x; dy = touchMove.y; }
     if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy) || 1;
       return { x: dx / len, y: dy / len };
@@ -2572,6 +2704,7 @@
     if (keys['a'] || keys['arrowleft']) dx -= 1;
     if (keys['d'] || keys['arrowright']) dx += 1;
     if (dx !== 0 && dy !== 0) { dx *= 0.7071; dy *= 0.7071; }
+    if (dx === 0 && dy === 0 && touchMove.active) { dx = touchMove.x; dy = touchMove.y; }
 
     updateDashCharges(dt);
     updatePlayerDash(dt);
@@ -2615,9 +2748,13 @@
     player.x = nx;
     player.y = ny;
 
-    const rect = canvas.getBoundingClientRect();
-    const aim = screenToWorld(mouse.x - rect.left, mouse.y - rect.top);
-    player.angle = Math.atan2(aim.y - player.y, aim.x - player.x);
+    if (touchAim.active) {
+      player.angle = touchAim.angle;
+    } else {
+      const rect = canvas.getBoundingClientRect();
+      const aim = screenToWorld(mouse.x - rect.left, mouse.y - rect.top);
+      player.angle = Math.atan2(aim.y - player.y, aim.x - player.x);
+    }
 
     centerCameraOnPlayer(false);
     if (!playerArriving) updateWeapon(dt);
@@ -2698,7 +2835,7 @@
     if (player.dash.meleeWindow > 0) return;
 
     // 클릭을 계속 누르고 있어도 정상 공격속도 이상의 발사는 절대 허용하지 않는다.
-    if (mouseDown && player.fireCooldown <= 0) tryShoot();
+    if ((mouseDown || touchAim.firing) && player.fireCooldown <= 0) tryShoot();
   }
 
   function tryShoot() {
@@ -3655,6 +3792,26 @@
   window.addEventListener('keydown', () => { initGameAudio().then(loadShatterAudio); }, { once: true });
 
   // 이벤트 등록
+  // 공통 UI 입력: 일부 브라우저/입력 장치에서 native click이 누락되더라도
+  // pointerup으로 확실히 실행하고, 키보드 활성화는 click fallback으로 유지한다.
+  function bindUIAction(element, handler) {
+    if (!element) return;
+    let lastPointerActivation = -Infinity;
+
+    element.addEventListener('pointerup', e => {
+      if (typeof e.button === 'number' && e.button !== 0) return;
+      lastPointerActivation = performance.now();
+      e.preventDefault();
+      handler(e);
+    });
+
+    element.addEventListener('click', e => {
+      // pointerup 직후 생성되는 합성 click은 중복 실행하지 않는다.
+      if (performance.now() - lastPointerActivation < 500) return;
+      handler(e);
+    });
+  }
+
   window.addEventListener('resize', () => { resizeViewport(); renderMinimap(); if (mapOpen) { resizeLargeMap(); renderLargeMap(); } });
   window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
   window.addEventListener('keydown', e => {
@@ -3686,8 +3843,13 @@
     if (e.button === 0) mouseDown = false;
   });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  document.getElementById('regen').addEventListener('click', generateDungeon);
-  document.getElementById('map-close').addEventListener('click', () => closeMap(true));
+  if (isTouchDevice) {
+    // 조이스틱/버튼 영역이 아닌 캔버스를 직접 터치했을 때 브라우저가 합성 mousedown을
+    // 발생시켜 의도치 않게 발사되는 것을 막는다. 조준/이동은 오직 듀얼 조이스틱으로만 처리한다.
+    canvas.addEventListener('touchstart', e => { if (!mapOpen) e.preventDefault(); }, { passive: false });
+  }
+  bindUIAction(document.getElementById('regen'), generateDungeon);
+  bindUIAction(document.getElementById('map-close'), () => closeMap(true));
 
   mapStage.addEventListener('mousedown', e => {
     if (!mapOpen || e.button !== 0) return;
@@ -3745,19 +3907,189 @@
     renderLargeMap();
   }, { passive: false });
 
+  // ============================================================
+  // 모바일 듀얼 조이스틱 & 터치 버튼
+  // 왼쪽: 이동 스틱 / 오른쪽: 조준+발사 스틱(밀면 그 방향으로 조준하며 자동 발사)
+  // ============================================================
+  const appEl = document.getElementById('app');
+  if (isTouchDevice) {
+    appEl.classList.add('touch-mode');
+  }
+
+  function setupJoystick(zoneEl, baseEl, knobEl, state, isAimStick) {
+    function showBaseAt(clientX, clientY) {
+      const rect = zoneEl.getBoundingClientRect();
+      baseEl.style.left = (clientX - rect.left) + 'px';
+      baseEl.style.top = (clientY - rect.top) + 'px';
+      baseEl.classList.add('active');
+      knobEl.style.transform = 'translate(-50%,-50%)';
+    }
+    function updateKnob(clientX, clientY) {
+      let dx = clientX - state.cx;
+      let dy = clientY - state.cy;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(dist, JOY_RADIUS);
+      const angle = Math.atan2(dy, dx);
+      const kx = Math.cos(angle) * clamped;
+      const ky = Math.sin(angle) * clamped;
+      knobEl.style.transform = `translate(${kx - 23}px, ${ky - 23}px)`;
+      const norm = clamped / JOY_RADIUS;
+      state.x = norm > 0 ? Math.cos(angle) * norm : 0;
+      state.y = norm > 0 ? Math.sin(angle) * norm : 0;
+      if (isAimStick) {
+        state.angle = angle;
+        state.firing = norm >= JOY_AIM_DEADZONE;
+      }
+    }
+    function reset() {
+      state.active = false;
+      state.id = null;
+      state.x = 0; state.y = 0;
+      if (isAimStick) state.firing = false;
+      baseEl.classList.remove('active');
+    }
+    zoneEl.addEventListener('touchstart', e => {
+      if (state.active || mapOpen) return;
+      const t = e.changedTouches[0];
+      state.active = true;
+      state.id = t.identifier;
+      state.cx = t.clientX;
+      state.cy = t.clientY;
+      showBaseAt(t.clientX, t.clientY);
+      if (isAimStick) {
+        // 대시 직후 근접 공격 판정 우선 처리 (마우스 클릭과 동일한 규칙)
+        if (!performDashMelee()) { /* tryShoot는 조준 반경 임계값을 넘었을 때 update 루프에서 자동 처리 */ }
+      }
+      e.preventDefault();
+    }, { passive: false });
+    window.addEventListener('touchmove', e => {
+      if (!state.active) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === state.id) {
+          updateKnob(t.clientX, t.clientY);
+          e.preventDefault();
+          break;
+        }
+      }
+    }, { passive: false });
+    function onTouchEnd(e) {
+      if (!state.active) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === state.id) { reset(); break; }
+      }
+    }
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+  }
+
+  if (isTouchDevice) {
+    setupJoystick(
+      document.getElementById('joy-move-zone'),
+      document.getElementById('joy-move-base'),
+      document.getElementById('joy-move-base').querySelector('.joy-knob'),
+      touchMove, false
+    );
+    setupJoystick(
+      document.getElementById('joy-aim-zone'),
+      document.getElementById('joy-aim-base'),
+      document.getElementById('joy-aim-base').querySelector('.joy-knob'),
+      touchAim, true
+    );
+
+    const dashBtn = document.getElementById('btn-dash');
+    dashBtn.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (!mapOpen) startPlayerDash();
+    }, { passive: false });
+
+    const reloadBtn = document.getElementById('btn-reload');
+    reloadBtn.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (!mapOpen) { window.__manualReloadRequest = true; startReload(); }
+    }, { passive: false });
+
+    const mapBtn = document.getElementById('btn-map');
+    mapBtn.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (mapOpen) closeMap(true); else openMap();
+    }, { passive: false });
+
+    const regenTouchBtn = document.getElementById('btn-regen-touch');
+    regenTouchBtn.addEventListener('touchstart', e => {
+      e.preventDefault();
+      generateDungeon();
+    }, { passive: false });
+
+    // 대형 지도 화면: 터치로 드래그 이동 / 탭으로 방 워프
+    let mapTouchId = null;
+    let mapTouchMoved = false;
+    mapStage.addEventListener('touchstart', e => {
+      if (!mapOpen) return;
+      const t = e.changedTouches[0];
+      mapTouchId = t.identifier;
+      mapTouchMoved = false;
+      const room = getMapRoomAt(t.clientX, t.clientY);
+      if (room && discoveredRooms.has(key(room.x, room.y))) {
+        mapDownRoomKey = key(room.x, room.y);
+        mapDragging = false;
+      } else {
+        mapDragging = true;
+        mapDownRoomKey = null;
+        mapDragStart.x = t.clientX;
+        mapDragStart.y = t.clientY;
+        mapStage.classList.add('dragging');
+      }
+      e.preventDefault();
+    }, { passive: false });
+    mapStage.addEventListener('touchmove', e => {
+      if (!mapOpen || !mapDragging) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === mapTouchId) {
+          mapTouchMoved = true;
+          mapPan.x += t.clientX - mapDragStart.x;
+          mapPan.y += t.clientY - mapDragStart.y;
+          mapDragStart.x = t.clientX;
+          mapDragStart.y = t.clientY;
+          renderLargeMap();
+          e.preventDefault();
+          break;
+        }
+      }
+    }, { passive: false });
+    function mapTouchEnd(e) {
+      if (!mapOpen) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== mapTouchId) continue;
+        if (mapDragging) {
+          mapDragging = false;
+          mapStage.classList.remove('dragging');
+          renderLargeMap();
+        } else if (mapDownRoomKey && !mapTouchMoved) {
+          const target = rooms.get(mapDownRoomKey);
+          if (target) teleportToRoom(target);
+        }
+        mapDownRoomKey = null;
+        mapTouchId = null;
+        mapStage.classList.remove('dragging');
+      }
+    }
+    mapStage.addEventListener('touchend', mapTouchEnd, { passive: true });
+    mapStage.addEventListener('touchcancel', mapTouchEnd, { passive: true });
+  }
+
   // 타이틀 / 난이도 선택
   const titleScreen = document.getElementById('title-screen');
   const difficultyCards = [...document.querySelectorAll('.difficulty-card')];
   const startGameButton = document.getElementById('start-game');
 
   difficultyCards.forEach(card => {
-    card.addEventListener('click', () => {
+    bindUIAction(card, () => {
       selectedDifficulty = card.dataset.difficulty;
       difficultyCards.forEach(c => c.classList.toggle('selected', c === card));
     });
   });
 
-  startGameButton.addEventListener('click', () => {
+  bindUIAction(startGameButton, () => {
     applyDifficulty();
     generateDungeon();
     titleScreen.classList.add('closed');
