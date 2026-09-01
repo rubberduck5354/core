@@ -252,6 +252,12 @@
     display: none;
   }
   .joy-base.active { display: block; }
+
+  /* 공격 조이스틱은 이동 조이스틱보다 실제 조작 반경 자체를 크게 사용한다. */
+  #joy-aim-base {
+    width: 220px;
+    height: 220px;
+  }
   #joy-aim-base.active { border-color: rgba(224,96,38,0.65); }
   .joy-knob {
     position: absolute; width: 46px; height: 46px; border-radius: 50%;
@@ -1083,10 +1089,11 @@
     return touchPoints > 0 && (mobileUA || iPadOS);
   })();
   const isTouchDevice = isMobileDevice; // 기존 게임 로직과의 호환용 별칭
-  const JOY_RADIUS = 52;      // 조이스틱 최대 반경(px)
-  const JOY_AIM_DEADZONE = 0.65; // 조준 스틱: 짧게 당기면 조준만, 반경의 65% 이상 길게 당길 때만 발사
+  const JOY_RADIUS = 52;          // 이동 조이스틱 최대 반경(px)
+  const AIM_JOY_RADIUS = 110;      // 공격 조이스틱 실제 최대 반경(px): 이동 스틱보다 크게
+  const JOY_AIM_DEADZONE = 0.97;   // 공격 조이스틱의 거의 끝까지 길게 당겨야만 격발
   const touchMove = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0 }; // x/y: -1..1 정규화
-  const touchAim = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0, angle: 0, firing: false, lastFireAngle: 0 };
+  const touchAim = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0, angle: 0, firing: false, lastFireAngle: 0, lastAimAngle: 0 };
   // ============================================================
   // 플레이어 기본 능력치 / 전투 기본값
   // 기획서에는 일부 고정 수치가 없어 프로토타입용 초기값으로 지정.
@@ -2770,10 +2777,12 @@
     player.x = nx;
     player.y = ny;
 
-    if (isTouchDevice && touchAim.active && touchAim.firing) {
+    if (isTouchDevice && touchAim.active) {
+      // 격발 임계값과 무관하게 스틱이 움직인 마지막 방향을 항상 조준에 반영한다.
       player.angle = touchAim.angle;
     } else if (isTouchDevice) {
-      player.angle = touchAim.lastFireAngle;
+      // 손을 뗀 뒤에는 마지막 격발 방향이 아니라 마지막 조준 방향을 유지한다.
+      player.angle = touchAim.lastAimAngle;
     } else {
       const rect = canvas.getBoundingClientRect();
       const aim = screenToWorld(mouse.x - rect.left, mouse.y - rect.top);
@@ -3965,17 +3974,21 @@
       let dx = clientX - state.cx;
       let dy = clientY - state.cy;
       const dist = Math.hypot(dx, dy);
-      const clamped = Math.min(dist, JOY_RADIUS);
+      // 공격 조이스틱은 더 큰 실제 조작 반경을 사용한다.
+      const maxRadius = isAimStick ? AIM_JOY_RADIUS : JOY_RADIUS;
+      const clamped = Math.min(dist, maxRadius);
       const angle = Math.atan2(dy, dx);
       const kx = Math.cos(angle) * clamped;
       const ky = Math.sin(angle) * clamped;
       knobEl.style.transform = `translate(${kx - 23}px, ${ky - 23}px)`;
-      const norm = clamped / JOY_RADIUS;
+      const norm = clamped / maxRadius;
       state.x = norm > 0 ? Math.cos(angle) * norm : 0;
       state.y = norm > 0 ? Math.sin(angle) * norm : 0;
       if (isAimStick) {
+        // 아주 작은 이동도 조준으로 반영하고 마지막 조준 방향을 별도로 보존한다.
         state.angle = angle;
-        // 조이스틱형 전력질주처럼 짧은 입력은 조준만 하고, 충분히 길게 당겼을 때만 격발한다.
+        state.lastAimAngle = angle;
+        // 충분히 길게 당겼을 때만 격발한다.
         state.firing = norm >= JOY_AIM_DEADZONE;
       }
     }
@@ -3995,6 +4008,8 @@
       state.cy = t.clientY;
       showBaseAt(t.clientX, t.clientY);
       if (isAimStick) {
+        state.angle = player.angle;
+        state.lastAimAngle = player.angle;
         // 대시 직후 근접 공격 판정 우선 처리 (마우스 클릭과 동일한 규칙)
         if (!performDashMelee()) { /* tryShoot는 조준 반경 임계값을 넘었을 때 update 루프에서 자동 처리 */ }
       }
