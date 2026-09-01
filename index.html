@@ -266,7 +266,7 @@
   }
 
   #touch-actions {
-    position: absolute; right: 16px; bottom: 54%;
+    position: absolute; right: 16px; bottom: 22%;
     display: flex; flex-direction: column; gap: 10px;
     pointer-events: auto;
     align-items: flex-end;
@@ -285,10 +285,30 @@
     text-align: center; line-height: 1.1;
     user-select: none;
   }
+
+  #btn-dash {
+    width: 108px;
+    height: 108px;
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
   .touch-btn:active { background: rgba(61,48,40,0.92); border-color: var(--gold); }
   .touch-btn.small {
     width: 40px; height: 32px; border-radius: 6px; font-size: 9px;
   }
+  .touch-rank {
+    height: 32px; min-width: 56px; padding: 0 8px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(16,13,11,0.88); border: 1px solid var(--hud-border);
+    font: bold 9px Georgia, serif; letter-spacing: .8px;
+    pointer-events: none;
+  }
+  .touch-rank.rank-pawn { color:#dedbd2; border-color:rgba(222,219,210,.35); }
+  .touch-rank.rank-knight { color:#86e1a5; border-color:rgba(134,225,165,.55); }
+  .touch-rank.rank-bishop { color:#76b9ff; border-color:rgba(118,185,255,.55); }
+  .touch-rank.rank-rook { color:#ff9a4a; border-color:rgba(255,154,74,.6); }
+  .touch-rank.rank-queen { color:#d19cff; border-color:rgba(209,156,255,.6); }
+  .touch-rank.rank-king { color:#ffe9a8; border-color:rgba(255,233,168,.7); }
 
   @media (max-width: 820px), (pointer: coarse) {
     #topbar { height: 40px; padding: 0 10px; }
@@ -302,7 +322,7 @@
     .stat-key { font-size: 6px; }
     .stat-value { font-size: 8px; }
     #minimap-card { display: none; }
-    #promotion-hud { display: none; }
+    #promotion-hud { display: block; top: 8px; right: 58px; width: 190px; height: 142px; transform: scale(.78); transform-origin: top right; }
     #map-panel { width: 100vw; height: 100dvh; }
   }
 
@@ -724,7 +744,6 @@
       </div>
       <div id="touch-topbuttons">
         <div id="btn-map" class="touch-btn small">MAP</div>
-        <div id="btn-regen-touch" class="touch-btn small">NEW</div>
       </div>
     </div>
     
@@ -1067,7 +1086,7 @@
   const JOY_RADIUS = 52;      // 조이스틱 최대 반경(px)
   const JOY_AIM_DEADZONE = 0.28; // 조준 스틱: 이 값 이상 밀어야 조준/발사로 인정
   const touchMove = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0 }; // x/y: -1..1 정규화
-  const touchAim = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0, angle: 0, firing: false };
+  const touchAim = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0, angle: 0, firing: false, lastFireAngle: 0 };
   // ============================================================
   // 플레이어 기본 능력치 / 전투 기본값
   // 기획서에는 일부 고정 수치가 없어 프로토타입용 초기값으로 지정.
@@ -1842,6 +1861,7 @@
     rankEl.className = `rank-${className}`;
     rankEl.innerHTML = `<span class="promotion-initial">${first}</span><span class="promotion-rest">${rest}</span>`;
 
+
     const heatFloor = promotionHeatFloor();
     rankState.heat = Math.max(rankState.heat, heatFloor);
     hud.className = `rank-${className}`;
@@ -2379,13 +2399,14 @@
     }
   }
 
-  function startPlayerDash() {
+  function startPlayerDash(attackAngle = null) {
     if (mapOpen) return;
     if (player.spawn && player.spawn.locked) return;
     if (player.dash.active) return;
     if (player.dash.charges <= 0) return;
 
     const dir = getDashDirection();
+    player.dash.attackAngle = attackAngle;
     player.dash.charges -= 1;
     if (player.dash.charges < player.dash.maxCharges) player.dash.rechargeTimer = 0;
     player.dash.active = true;
@@ -2451,7 +2472,8 @@
     if (d.meleeUsed || d.meleeWindow <= 0) return false;
     d.meleeUsed = true;
 
-    const attackAngle = player.angle;
+    const attackAngle = Number.isFinite(d.attackAngle) ? d.attackAngle : player.angle;
+    d.attackAngle = null;
     const dirX = Math.cos(attackAngle);
     const dirY = Math.sin(attackAngle);
     const attackX = player.x + dirX * 0.16;
@@ -2748,8 +2770,10 @@
     player.x = nx;
     player.y = ny;
 
-    if (touchAim.active) {
+    if (isTouchDevice && touchAim.active && touchAim.firing) {
       player.angle = touchAim.angle;
+    } else if (isTouchDevice) {
+      player.angle = touchAim.lastFireAngle;
     } else {
       const rect = canvas.getBoundingClientRect();
       const aim = screenToWorld(mouse.x - rect.left, mouse.y - rect.top);
@@ -2867,6 +2891,7 @@
     }
 
     playShotSound();
+    if (isTouchDevice) touchAim.lastFireAngle = player.angle;
 
     const vx = Math.cos(player.angle) * player.projectileSpeed;
     const vy = Math.sin(player.angle) * player.projectileSpeed;
@@ -3519,8 +3544,20 @@
 
   function renderCrosshair() {
     const rect = canvas.getBoundingClientRect();
-    const mx = mouse.x - rect.left;
-    const my = mouse.y - rect.top;
+    let mx, my;
+
+    if (isTouchDevice) {
+      // 모바일에는 실제 마우스 포인터가 없으므로 공격 조이스틱의 현재/고정
+      // 조준 방향을 기준으로 플레이어 앞 6.5타일에 가상 크로스헤어를 표시한다.
+      const crosshairDistance = 6.5 * tileSize;
+      const playerScreenX = (player.x - camera.x) * tileSize;
+      const playerScreenY = (player.y - camera.y) * tileSize;
+      mx = playerScreenX + Math.cos(player.angle) * crosshairDistance;
+      my = playerScreenY + Math.sin(player.angle) * crosshairDistance;
+    } else {
+      mx = mouse.x - rect.left;
+      my = mouse.y - rect.top;
+    }
 
     if (mx < 0 || mx > canvas.width || my < 0 || my > canvas.height) return;
 
@@ -3997,9 +4034,37 @@
     );
 
     const dashBtn = document.getElementById('btn-dash');
+    let dashSwipeId = null;
+    let dashSwipeStart = null;
     dashBtn.addEventListener('touchstart', e => {
+      if (mapOpen || dashSwipeId !== null) return;
+      const t = e.changedTouches[0];
+      dashSwipeId = t.identifier;
+      dashSwipeStart = { x: t.clientX, y: t.clientY };
       e.preventDefault();
-      if (!mapOpen) startPlayerDash();
+    }, { passive: false });
+    window.addEventListener('touchend', e => {
+      if (dashSwipeId === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== dashSwipeId) continue;
+        const dx = t.clientX - dashSwipeStart.x;
+        const dy = t.clientY - dashSwipeStart.y;
+        const moved = Math.hypot(dx, dy) >= 12;
+        const attackAngle = moved ? Math.atan2(dy, dx) : player.angle;
+        // 대시공격 방향을 실제 조준 방향으로도 넘긴다.
+        // 모바일 업데이트 루프는 조이스틱을 놓았을 때 lastFireAngle을 사용하므로
+        // 여기까지 함께 갱신해야 다음 프레임에 조준선이 이전 총격 방향으로 되돌아가지 않는다.
+        player.angle = attackAngle;
+        touchAim.angle = attackAngle;
+        touchAim.lastFireAngle = attackAngle;
+        startPlayerDash(attackAngle);
+        // 대시가 시작되는 순간 조준 방향을 고정하고, 스와이프 종료 지점 방향으로 근접 공격을 예약한다.
+        requestAnimationFrame(() => performDashMelee());
+        dashSwipeId = null;
+        dashSwipeStart = null;
+        e.preventDefault();
+        break;
+      }
     }, { passive: false });
 
     const reloadBtn = document.getElementById('btn-reload');
@@ -4014,11 +4079,6 @@
       if (mapOpen) closeMap(true); else openMap();
     }, { passive: false });
 
-    const regenTouchBtn = document.getElementById('btn-regen-touch');
-    regenTouchBtn.addEventListener('touchstart', e => {
-      e.preventDefault();
-      generateDungeon();
-    }, { passive: false });
 
     // 대형 지도 화면: 터치로 드래그 이동 / 탭으로 방 워프
     let mapTouchId = null;
