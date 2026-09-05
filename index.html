@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#050404">
-<title>Dark Dungeon Prototype - 14x14 Room Engine</title>
+<title>TITLE</title>
 <style>
   :root {
     --bg-dark: #050404;
@@ -551,7 +551,7 @@
   /* Combat HUD is rendered on canvas; these values are shared design references. */
   .combat-note { color: #8a7a6a; font-size: 10px; margin-top: 4px; }
 
-  /* ==================== TITLE / DIFFICULTY SCREEN ==================== */
+  /* ==================== TITLE / MENU / DIFFICULTY SCREEN ==================== */
   #title-screen {
     position: fixed; inset: 0; z-index: 1000;
     display: flex; align-items: center; justify-content: center;
@@ -577,9 +577,10 @@
     box-shadow: inset 0 0 150px 45px rgba(0,0,0,.92);
   }
   #title-screen.closed { opacity: 0; visibility: hidden; pointer-events: none; }
+
   .title-content {
     position: relative; z-index: 2;
-    width: min(880px, 92vw);
+    width: min(920px, 92vw);
     min-height: 650px;
     display: flex; flex-direction: column; align-items: center;
     padding: 54px 34px 30px;
@@ -592,94 +593,188 @@
   }
   .game-title {
     color: #ead29c;
-    font: bold clamp(48px, 8vw, 88px) Georgia, 'Times New Roman', serif;
-    letter-spacing: 10px;
+    font: bold clamp(58px, 10vw, 104px) Georgia, 'Times New Roman', serif;
+    letter-spacing: 12px;
     line-height: .95;
     text-align: center;
     text-shadow: 0 0 12px rgba(255,151,54,.24), 0 3px 28px rgba(0,0,0,.9);
   }
-  .game-title span { color: #ff9c3b; }
   .title-rule {
     width: min(520px, 70vw); height: 1px;
     margin: 20px 0 11px;
     background: linear-gradient(90deg, transparent, rgba(229,184,66,.72), transparent);
   }
-  .game-subtitle {
-    color: #85715e;
-    font: 11px Georgia, serif;
-    letter-spacing: 5px;
+
+  .title-view { display:none; width:100%; }
+  .title-view.active { display:block; }
+
+  .main-menu {
+    width: min(420px, 88vw);
+    margin: 52px auto 0;
+    display:flex; flex-direction:column; gap:10px;
   }
-  .menu-center {
-    width: min(720px, 90vw);
-    margin-top: 54px;
+  .menu-button {
+    width:100%; min-height:56px;
+    border:1px solid rgba(113,89,61,.58);
+    background:linear-gradient(180deg, rgba(25,18,14,.90), rgba(8,7,6,.96));
+    color:#c9ae8e;
+    font:bold 15px Georgia, serif;
+    letter-spacing:5px;
+    transition:transform .18s ease, border-color .18s ease, background .18s ease, color .18s ease;
   }
-  .menu-label {
-    text-align: center;
-    color: #9b846b;
-    font: bold 9px Georgia, serif;
-    letter-spacing: 4px;
-    margin-bottom: 13px;
+  .menu-button:hover {
+    transform:translateY(-2px);
+    border-color:rgba(229,184,66,.72);
+    background:linear-gradient(180deg, rgba(53,32,17,.94), rgba(14,9,7,.98));
+    color:#ffd28e;
   }
-  #difficulty-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
-  }
-  .difficulty-card {
-    position: relative;
-    min-height: 132px;
-    padding: 18px 12px 14px;
-    border: 1px solid rgba(113,89,61,.52);
-    background: linear-gradient(180deg, rgba(25,18,14,.88), rgba(8,7,6,.94));
-    color: #aa967d;
-    cursor: pointer;
-    transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
-  }
-  .difficulty-card:hover { transform: translateY(-3px); border-color: rgba(229,184,66,.65); }
-  .difficulty-card:active { transform: translateY(-1px) scale(.995); }
-  .difficulty-card.selected {
-    transform: translateY(-3px);
-    border-color: #d99138;
-    background: linear-gradient(180deg, rgba(58,35,18,.94), rgba(13,9,7,.97));
-    box-shadow: 0 0 26px rgba(207,111,27,.12), inset 0 0 24px rgba(207,111,27,.06);
-  }
-  .difficulty-card.selected::before {
-    content: '';
-    position: absolute; inset: -1px;
-    border: 1px solid rgba(255,172,72,.24);
-    pointer-events: none;
-  }
-  .difficulty-icon { font-size: 21px; line-height: 1; color: #806a57; margin-bottom: 8px; }
-  .difficulty-card.selected .difficulty-icon { color: #ffad4e; text-shadow: 0 0 12px rgba(255,130,35,.45); }
-  .difficulty-name { color: #c4a98a; font: bold 14px Georgia, serif; letter-spacing: 3px; }
-  .difficulty-card.selected .difficulty-name { color: #ffd28e; }
-  .difficulty-desc { margin-top: 8px; color: #746454; font: 10px 'Courier New', monospace; line-height: 1.5; }
-  #start-game {
-    width: min(380px, 80vw); height: 52px;
-    margin: 30px auto 0;
-    display: block;
-    border: 1px solid rgba(229,184,66,.72);
-    background: linear-gradient(180deg, rgba(75,45,21,.92), rgba(28,18,12,.96));
-    color: #f2c36e;
-    font: bold 13px Georgia, serif;
-    letter-spacing: 5px;
-    box-shadow: 0 0 30px rgba(210,112,29,.09), inset 0 0 18px rgba(255,180,75,.05);
-  }
-  #start-game:hover { background: linear-gradient(180deg, rgba(105,59,23,.96), rgba(37,22,12,.98)); box-shadow: 0 0 38px rgba(225,119,28,.18); }
-  .controls-hint {
-    margin-top: 18px; color: #51483f; font-size: 9px; letter-spacing: 1px;
-  }
-  .title-footer {
-    position: absolute; bottom: 20px; color: #403a35;
-    font-size: 8px; letter-spacing: 2px;
-  }
-  @media (max-width: 650px) {
-    .title-content { padding-top: 30px; min-height: 600px; }
-    #difficulty-grid { grid-template-columns: 1fr; }
-    .difficulty-card { min-height: 82px; padding: 11px; }
-    .difficulty-icon { display: none; }
-    .difficulty-desc { margin-top: 4px; }
-    .menu-center { margin-top: 28px; }
+  .menu-button.secondary {
+    min-height:40px;
+    font-size:11px;
+    letter-spacing:3px;
+    margin-top:10px;
   }
 
+  .screen-heading {
+    text-align:center;
+    color:#9b846b;
+    font:bold 9px Georgia, serif;
+    letter-spacing:4px;
+    margin-bottom:13px;
+  }
+  .menu-center {
+    width:min(760px, 92vw);
+    margin:44px auto 0;
+  }
+
+  #difficulty-grid {
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;
+  }
+  .difficulty-card {
+    position:relative;
+    min-height:162px;
+    padding:18px 12px 14px;
+    border:1px solid rgba(113,89,61,.52);
+    background:linear-gradient(180deg, rgba(25,18,14,.88), rgba(8,7,6,.94));
+    color:#aa967d;
+    cursor:pointer;
+    transition:transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+  }
+  .difficulty-card:hover,
+  .difficulty-card.details-open {
+    transform:translateY(-3px);
+    border-color:rgba(229,184,66,.65);
+  }
+  .difficulty-card:active { transform:translateY(-1px) scale(.995); }
+  .difficulty-card.selected {
+    transform:translateY(-3px);
+    border-color:#d99138;
+    background:linear-gradient(180deg, rgba(58,35,18,.94), rgba(13,9,7,.97));
+    box-shadow:0 0 26px rgba(207,111,27,.12), inset 0 0 24px rgba(207,111,27,.06);
+  }
+  .difficulty-card.selected::before {
+    content:'';
+    position:absolute; inset:-1px;
+    border:1px solid rgba(255,172,72,.24);
+    pointer-events:none;
+  }
+  .difficulty-icon { font-size:21px; line-height:1; color:#806a57; margin-bottom:8px; }
+  .difficulty-card.selected .difficulty-icon { color:#ffad4e; text-shadow:0 0 12px rgba(255,130,35,.45); }
+  .difficulty-name { color:#c4a98a; font:bold 14px Georgia, serif; letter-spacing:3px; }
+  .difficulty-card.selected .difficulty-name { color:#ffd28e; }
+  .difficulty-desc { margin-top:8px; color:#746454; font:10px 'Courier New', monospace; line-height:1.5; }
+
+  .difficulty-details {
+    display:none;
+    margin-top:10px;
+    padding-top:9px;
+    border-top:1px solid rgba(129,103,76,.26);
+    color:#c5ae93;
+    font:9px 'Courier New', monospace;
+    line-height:1.55;
+    text-align:left;
+  }
+  .difficulty-card.details-open .difficulty-details { display:block; }
+
+  #start-game {
+    width:min(380px, 80vw); height:52px;
+    margin:30px auto 0;
+    display:block;
+    border:1px solid rgba(229,184,66,.72);
+    background:linear-gradient(180deg, rgba(75,45,21,.92), rgba(28,18,12,.96));
+    color:#f2c36e;
+    font:bold 13px Georgia, serif;
+    letter-spacing:5px;
+    box-shadow:0 0 30px rgba(210,112,29,.09), inset 0 0 18px rgba(255,180,75,.05);
+  }
+  #start-game:hover {
+    background:linear-gradient(180deg, rgba(105,59,23,.96), rgba(37,22,12,.98));
+    box-shadow:0 0 38px rgba(225,119,28,.18);
+  }
+  .controls-hint { margin-top:18px; color:#51483f; font-size:9px; letter-spacing:1px; }
+
+  #save-list {
+    display:flex; flex-direction:column; gap:8px;
+    width:min(700px, 92vw);
+    max-height:360px;
+    overflow:auto;
+    padding-right:4px;
+  }
+  .save-card {
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    width:100%;
+    padding:13px 14px;
+    border:1px solid rgba(113,89,61,.46);
+    background:linear-gradient(180deg, rgba(23,17,13,.90), rgba(8,7,6,.95));
+    color:#c7b39a;
+    cursor:pointer;
+    text-align:left;
+    transition:transform .16s ease, border-color .16s ease, background .16s ease;
+  }
+  .save-card:hover {
+    transform:translateY(-2px);
+    border-color:rgba(229,184,66,.68);
+    background:linear-gradient(180deg, rgba(47,29,16,.94), rgba(11,8,6,.98));
+  }
+  .save-main { min-width:0; flex:1; }
+  .save-title { color:#e8cca5; font:bold 13px Georgia, serif; letter-spacing:2px; }
+  .save-meta { margin-top:6px; color:#7f6d5a; font:9px 'Courier New', monospace; line-height:1.5; }
+  .save-continue { color:#e2aa59; font:bold 9px 'Courier New', monospace; letter-spacing:1px; white-space:nowrap; }
+  .save-empty {
+    padding:34px 12px;
+    border:1px dashed rgba(113,89,61,.35);
+    color:#625648;
+    text-align:center;
+    font:10px 'Courier New', monospace;
+  }
+
+  .howto-panel {
+    width:min(700px, 92vw);
+    padding:20px 22px;
+    border:1px solid rgba(113,89,61,.46);
+    background:linear-gradient(180deg, rgba(23,17,13,.90), rgba(8,7,6,.95));
+    color:#aa967d;
+    font:10px 'Courier New', monospace;
+    line-height:1.85;
+  }
+  .howto-panel b { color:#efc37d; }
+
+  .title-footer {
+    position:absolute; bottom:20px; color:#403a35;
+    font-size:8px; letter-spacing:2px;
+  }
+
+  @media (max-width: 650px) {
+    .title-content { padding-top:30px; min-height:600px; }
+    #difficulty-grid { grid-template-columns:1fr; }
+    .difficulty-card { min-height:116px; padding:11px; }
+    .difficulty-icon { display:none; }
+    .difficulty-desc { margin-top:4px; }
+    .menu-center { margin-top:28px; }
+    .difficulty-card.details-open { min-height:170px; }
+    .save-card { align-items:flex-start; }
+    .save-continue { padding-top:2px; }
+  }
 
   #damage-overlay{position:fixed;inset:0;z-index:180;pointer-events:none;opacity:0;transition:opacity .06s linear;background:
 radial-gradient(ellipse at center, transparent 48%, rgba(150,0,0,.10) 64%, rgba(255,0,0,.46) 100%),
@@ -695,46 +790,86 @@ mix-blend-mode:screen}
 </head>
 <body>
 
-  <div id="title-screen" aria-label="게임 시작 화면">
+  <div id="title-screen" aria-label="게임 메뉴">
     <div class="title-content">
       <div class="title-kicker">THE DUNGEON AWAITS</div>
-      <div class="game-title">DUNGEON <span>CORE</span></div>
+      <div class="game-title">TITLE</div>
       <div class="title-rule"></div>
-      <div class="game-subtitle">DESCENT INTO THE EMBER VEIL</div>
 
-      <div class="menu-center">
-        <div class="menu-label">SELECT DIFFICULTY</div>
-        <div id="difficulty-grid">
-          <button class="difficulty-card" data-difficulty="easy" type="button">
-            <div class="difficulty-icon">◇</div>
-            <div class="difficulty-name">EASY</div>
-            <div class="difficulty-desc">여유로운 전투 · 넉넉한 탄약<br>탐험에 집중할 수 있습니다.</div>
-          </button>
-          <button class="difficulty-card selected" data-difficulty="normal" type="button">
-            <div class="difficulty-icon">◆</div>
-            <div class="difficulty-name">NORMAL</div>
-            <div class="difficulty-desc">균형 잡힌 난이도<br>게임의 기본 경험입니다.</div>
-          </button>
-          <button class="difficulty-card" data-difficulty="hard" type="button">
-            <div class="difficulty-icon">◇</div>
-            <div class="difficulty-name">HARD</div>
-            <div class="difficulty-desc">빠듯한 자원 · 긴장감 높은 진행<br>숙련자를 위한 도전입니다.</div>
-          </button>
+      <section id="main-menu-view" class="title-view active" aria-label="메인 메뉴">
+        <div class="main-menu">
+          <button id="new-game-menu" class="menu-button" type="button">NEW GAME</button>
+          <button id="continue-menu" class="menu-button" type="button">CONTINUE</button>
+          <button id="howto-menu" class="menu-button" type="button">HOW TO PLAY</button>
         </div>
-        <button id="start-game" type="button">START GAME</button>
-        <div class="controls-hint">WASD · MOVE &nbsp;&nbsp; SHIFT · DASH (3 CHARGES) &nbsp;&nbsp; MOUSE · AIM / FIRE &nbsp;&nbsp; TAB · FLOOR MAP</div>
-      </div>
-      <div class="title-footer">DUNGEON CORE // PROTOTYPE</div>
+      </section>
+
+      <section id="difficulty-view" class="title-view" aria-label="난이도 선택">
+        <div class="menu-center">
+          <div class="screen-heading">SELECT DIFFICULTY</div>
+          <div id="difficulty-grid">
+            <button class="difficulty-card" data-difficulty="easy" type="button">
+              <div class="difficulty-icon">◇</div>
+              <div class="difficulty-name">EASY</div>
+              <div class="difficulty-desc">여유로운 전투 · 넉넉한 탄약<br>탐험에 집중할 수 있습니다.</div>
+              <div class="difficulty-details"></div>
+            </button>
+            <button class="difficulty-card selected" data-difficulty="normal" type="button">
+              <div class="difficulty-icon">◆</div>
+              <div class="difficulty-name">NORMAL</div>
+              <div class="difficulty-desc">균형 잡힌 난이도<br>게임의 기본 경험입니다.</div>
+              <div class="difficulty-details"></div>
+            </button>
+            <button class="difficulty-card" data-difficulty="hard" type="button">
+              <div class="difficulty-icon">◇</div>
+              <div class="difficulty-name">HARD</div>
+              <div class="difficulty-desc">빠듯한 자원 · 긴장감 높은 진행<br>숙련자를 위한 도전입니다.</div>
+              <div class="difficulty-details"></div>
+            </button>
+          </div>
+          <button id="start-game" type="button">START GAME</button>
+          <div class="controls-hint">WASD · MOVE &nbsp;&nbsp; SHIFT · DASH (3 CHARGES) &nbsp;&nbsp; MOUSE · AIM / FIRE &nbsp;&nbsp; TAB · FLOOR MAP</div>
+          <button id="difficulty-back" class="menu-button secondary" type="button">BACK</button>
+        </div>
+      </section>
+
+      <section id="continue-view" class="title-view" aria-label="저장 게임 선택">
+        <div class="menu-center">
+          <div class="screen-heading">SELECT SAVE</div>
+          <div id="save-list"></div>
+          <button id="continue-back" class="menu-button secondary" type="button">BACK</button>
+        </div>
+      </section>
+
+      <section id="howto-view" class="title-view" aria-label="게임 방법">
+        <div class="menu-center">
+          <div class="screen-heading">HOW TO PLAY</div>
+          <div class="howto-panel">
+            <b>MOVE</b> &nbsp;WASD / ARROW KEYS<br>
+            <b>AIM / FIRE</b> &nbsp;MOUSE + LEFT CLICK<br>
+            <b>DASH</b> &nbsp;LEFT SHIFT &nbsp;(3 CHARGES)<br>
+            <b>RELOAD</b> &nbsp;R<br>
+            <b>MAP</b> &nbsp;TAB<br><br>
+            방을 클리어하면 다음 방으로 이동할 수 있습니다.<br>
+            방을 넘어갈 때 진행 상황이 기기에 자동 저장됩니다.<br>
+            CONTINUE에서 저장된 게임을 골라 이어서 플레이할 수 있습니다.<br>
+            저장된 게임을 완료하면 해당 저장 데이터는 자동으로 삭제됩니다.<br>
+            난이도 카드 위에 마우스를 올리고 LEFT SHIFT를 누르면 상세 수치를 확인할 수 있습니다.
+          </div>
+          <button id="howto-back" class="menu-button secondary" type="button">BACK</button>
+        </div>
+      </section>
+
+      <div class="title-footer">TITLE // LOCAL SAVE SYSTEM</div>
     </div>
   </div>
 
 <div id="app">
   <div id="topbar">
     <div>
-      <h1>DUNGEON CORE — 14x14 TILE ENGINE</h1>
-      <div class="sub">WASD 이동 · 마우스 에임 크로스헤어 · 동적 조명 시스템</div>
+      <h1>TITLE</h1>
     </div>
-    <button id="regen">던전 재생성</button>
+    <button id="regen">다시시작</button>
   </div>
   <div id="stage">
     <div id="damage-overlay" aria-hidden="true"></div>\n    <div id="room-clear-overlay" aria-hidden="true"><div class="room-clear-text">ROOM CLEAR</div></div>
@@ -1126,10 +1261,23 @@ mix-blend-mode:screen}
   // 이후 증강/시너지 로직은 이 값을 수정하는 구조로 확장.
   // ============================================================
   let selectedDifficulty = 'normal';
+  let gameActive = false;
+  let activeSaveId = null;
+  let runStartedAt = Date.now();
+  const SAVE_STORAGE_KEY = 'title_local_saves_v1';
+  const SAVE_VERSION = 1;
+  const MAX_SAVE_SLOTS = 8;
+  let difficultyHoverCard = null;
+  let leftShiftHeld = false;
   const DIFFICULTY = {
     easy:   { label: 'EASY',   roomCountMin: 9,  roomCountMax: 10, maxHp: 120, magazine: 14 },
     normal: { label: 'NORMAL', roomCountMin: 11, roomCountMax: 13, maxHp: 100, magazine: 12 },
     hard:   { label: 'HARD',   roomCountMin: 13, roomCountMax: 15, maxHp: 85,  magazine: 10 }
+  };
+  const DIFFICULTY_DETAILS = {
+    easy:   'HP 120 · MAG 14 · ROOMS 9–10 · 기본 공격력 10 · 연사 4/s · 이동 5 · 대시 3',
+    normal: 'HP 100 · MAG 12 · ROOMS 11–13 · 기본 공격력 10 · 연사 4/s · 이동 5 · 대시 3',
+    hard:   'HP 85 · MAG 10 · ROOMS 13–15 · 기본 공격력 10 · 연사 4/s · 이동 5 · 대시 3'
   };
 
   const BASE_STATS = {
@@ -1368,8 +1516,23 @@ mix-blend-mode:screen}
       attackLunge: 0.38,
       damage: 9,
       attackCooldown: 0.82
+    },
+    knight: {
+      hp: 68,
+      speed: 1.85 * 2.2,
+      radius: 0.40,
+      attackRange: 1.38,
+      attackLunge: 0.44,
+      damage: 13,
+      attackCooldown: 0.92,
+      chargeTriggerDistance: 5.0,
+      chargeTurnDegreesPer3Tiles: 2.5,
+      stunDuration: 2.0
     }
   };
+
+  const KNIGHT_CHARGE_STATE = 'charge';
+  const KNIGHT_STUN_STATE = 'stun';
 
   // 생성 연출: 폰이 화면 밖의 높은 곳에서 약 2초 동안 빠르게 내려온 뒤,
   // 스폰 지점 바로 위 약 3배 몸높이에서 마지막으로 강하게 떨어진다.
@@ -1814,10 +1977,15 @@ mix-blend-mode:screen}
          enemies.some(e => Math.hypot(e.x - x, e.y - y) < 1.5))
       );
 
-      const st = ENEMY_STATS.pawn;
+      // 방이 커질수록 나이트가 등장할 확률을 조금씩 높인다.
+      // 최초 방에서도 최소 1마리는 폰으로 남겨 기존 전투 리듬을 유지한다.
+      const canSpawnKnight = count >= 4 && i > 0;
+      const knightChance = Math.min(0.34, 0.14 + Math.max(0, area - 4) * 0.02);
+      const type = canSpawnKnight && Math.random() < knightChance ? 'knight' : 'pawn';
+      const st = ENEMY_STATS[type];
       const spawnState = createEnemySpawnState(i);
       const enemy = {
-        type: 'pawn',
+        type,
         x, y,
         radius: st.radius,
         hp: st.hp,
@@ -1838,6 +2006,13 @@ mix-blend-mode:screen}
         knockbackVx: 0,
         knockbackVy: 0,
         knockbackTimer: 0,
+        chargeState: type === 'knight' ? 'idle' : null,
+        chargeAngle: 0,
+        chargeSpeed: type === 'knight' ? st.speed : 0,
+        chargeTurnLimit: type === 'knight' ? (st.chargeTurnDegreesPer3Tiles * Math.PI / 180) / 3 : 0,
+        chargeHitPlayer: false,
+        stunTimer: 0,
+        chargeWallImpact: 0,
         spawn: spawnState,
         spawnStateRef: spawnState
       };
@@ -1878,6 +2053,13 @@ mix-blend-mode:screen}
     roomClearOverlay.classList.remove('show');
     void roomClearOverlay.offsetWidth;
     roomClearOverlay.classList.add('show');
+    if (isRunComplete()) {
+      setTimeout(() => {
+        finishCurrentRun();
+        showTitleView('main-menu-view');
+        titleScreen.classList.remove('closed');
+      }, 2200);
+    }
   }
 
   function currentPromotionRank() {
@@ -2103,57 +2285,169 @@ mix-blend-mode:screen}
       // 낙하 중인 폰은 완전히 정지. 착지 순간에만 AI를 활성화한다.
       if (e.spawn && e.spawn.locked) continue;
 
-      // 대시 후 근접 공격에 맞은 폰은 먼저 크게 밀려난다.
-      if (e.knockbackTimer > 0) {
-        e.x = Math.max(1 + 0.5, Math.min(1 + dims.widthTiles - 0.5, e.x + (e.knockbackVx || 0) * dt));
-        e.y = Math.max(1 + 0.5, Math.min(1 + dims.heightTiles - 0.5, e.y + (e.knockbackVy || 0) * dt));
+      // 대시 후 근접 공격에 맞은 적은 먼저 크게 밀려난다.
+      if (e.knockbackTimer > 0 && e.chargeState !== KNIGHT_CHARGE_STATE) {
+        e.x = Math.max(1 + e.radius, Math.min(dims.totalW - 1 - e.radius, e.x + (e.knockbackVx || 0) * dt));
+        e.y = Math.max(1 + e.radius, Math.min(dims.totalH - 1 - e.radius, e.y + (e.knockbackVy || 0) * dt));
         e.knockbackVx *= Math.pow(0.08, dt);
         e.knockbackVy *= Math.pow(0.08, dt);
         e.knockbackTimer = Math.max(0, e.knockbackTimer - dt);
         continue;
       }
 
-      e.attackTimer = Math.max(0, e.attackTimer - dt);
-      const dx = player.x - e.x;
-      const dy = player.y - e.y;
-      const dist = Math.hypot(dx, dy) || 0.0001;
+      // ==========================================================
+      // 나이트 전용 AI
+      // 5타일 이내 진입 시 저지불가 돌진을 시작한다.
+      // 돌진 중에는 플레이어를 향해 계속 추적하지만,
+      // 3타일 진행당 최대 2.5도만 방향을 꺾을 수 있다.
+      // 벽에 닿으면 돌진을 종료하고 2초간 기절한다.
+      // ==========================================================
+      if (e.type === 'knight') {
+        e.chargeWallImpact = Math.max(0, (e.chargeWallImpact || 0) - dt * 5.0);
 
-      if (e.attackState === 'windup') {
-        e.windupTimer -= dt;
-        if (e.windupTimer <= 0) {
-          // 공격을 시작하면 끝까지 고정 방향으로 베어낸다.
-          // 타격 순간에는 짧게 앞으로 돌진해 단순히 옆을 지나가는 회피를 어렵게 만든다.
-          const lunge = e.attackLunge || 0;
-          e.x = Math.max(left, Math.min(right, e.x + e.attackDirX * lunge));
-          e.y = Math.max(top, Math.min(bottom, e.y + e.attackDirY * lunge));
-          spawnEnemyAttackVfx(e);
-          playEnemyMeleeSound();
-          const pdx = player.x - e.x, pdy = player.y - e.y;
-          const pDist = Math.hypot(pdx, pdy) || 0.0001;
-          const dot = (pdx / pDist) * e.attackDirX + (pdy / pDist) * e.attackDirY;
-          if (pDist <= e.attackRange && dot >= 0) {
+        if (e.chargeState === KNIGHT_STUN_STATE) {
+          e.stunTimer = Math.max(0, e.stunTimer - dt);
+          if (e.stunTimer <= 0 && e.death <= 0) {
+            e.chargeState = 'idle';
+            e.chargeHitPlayer = false;
+          }
+        } else if (e.chargeState === KNIGHT_CHARGE_STATE) {
+          const dx = player.x - e.x;
+          const dy = player.y - e.y;
+          const dist = Math.hypot(dx, dy) || 0.0001;
+          const targetAngle = Math.atan2(dy, dx);
+          let delta = Math.atan2(Math.sin(targetAngle - e.chargeAngle), Math.cos(targetAngle - e.chargeAngle));
+          const maxTurn = e.chargeTurnLimit * e.chargeSpeed * dt;
+          delta = Math.max(-maxTurn, Math.min(maxTurn, delta));
+          e.chargeAngle += delta;
+
+          const nx = Math.cos(e.chargeAngle);
+          const ny = Math.sin(e.chargeAngle);
+          const nextX = e.x + nx * e.chargeSpeed * dt;
+          const nextY = e.y + ny * e.chargeSpeed * dt;
+          const wallX = nextX < 1 + e.radius || nextX > dims.totalW - 1 - e.radius;
+          const wallY = nextY < 1 + e.radius || nextY > dims.totalH - 1 - e.radius;
+
+          // 돌진 중 플레이어와 접촉하면 한 번만 피해를 준다.
+          if (!e.chargeHitPlayer && dist <= e.radius + player.radius + 0.10) {
             if (!player.dash || player.dash.invulnTimer <= 0) {
-              player.hp = Math.max(0, player.hp - e.damage);
+              player.hp = Math.max(0, player.hp - e.damage * 1.35);
               registerPromotionDamageTaken();
               damageOverlay = 1;
-              triggerScreenShake(18, 0.20, 18);
+              triggerScreenShake(22, 0.22, 18);
               updatePlayerStatus();
-            } else registerPromotionDashEvasion();
+            } else {
+              registerPromotionDashEvasion();
+            }
+            e.chargeHitPlayer = true;
           }
-          e.attackState = 'idle';
-          e.attackTimer = e.attackCooldown;
+
+          if (wallX || wallY) {
+            e.x = Math.max(1 + e.radius, Math.min(dims.totalW - 1 - e.radius, nextX));
+            e.y = Math.max(1 + e.radius, Math.min(dims.totalH - 1 - e.radius, nextY));
+            e.chargeState = KNIGHT_STUN_STATE;
+            e.stunTimer = ENEMY_STATS.knight.stunDuration;
+            e.chargeHitPlayer = false;
+            e.chargeWallImpact = 1;
+            e.hitFlash = Math.max(e.hitFlash, 0.8);
+            triggerScreenShake(18, 0.28, 13);
+            spawnRockDust(e.x, e.y, 12, 1.18);
+          } else {
+            e.x = nextX;
+            e.y = nextY;
+          }
+          continue;
+        } else {
+          e.attackTimer = Math.max(0, e.attackTimer - dt);
+          const dx = player.x - e.x;
+          const dy = player.y - e.y;
+          const dist = Math.hypot(dx, dy) || 0.0001;
+
+          if (dist <= ENEMY_STATS.knight.chargeTriggerDistance && player.hp > 0) {
+            e.chargeState = KNIGHT_CHARGE_STATE;
+            e.chargeAngle = Math.atan2(dy, dx);
+            e.chargeSpeed = ENEMY_STATS.knight.speed;
+            e.chargeHitPlayer = false;
+            continue;
+          }
+
+          if (e.attackState === 'windup') {
+            e.windupTimer -= dt;
+            if (e.windupTimer <= 0) {
+              const lunge = e.attackLunge || 0;
+              e.x = Math.max(left, Math.min(right, e.x + e.attackDirX * lunge));
+              e.y = Math.max(top, Math.min(bottom, e.y + e.attackDirY * lunge));
+              spawnEnemyAttackVfx(e);
+              playEnemyMeleeSound();
+              const pdx = player.x - e.x, pdy = player.y - e.y;
+              const pDist = Math.hypot(pdx, pdy) || 0.0001;
+              const dot = (pdx / pDist) * e.attackDirX + (pdy / pDist) * e.attackDirY;
+              if (pDist <= e.attackRange && dot >= 0) {
+                if (!player.dash || player.dash.invulnTimer <= 0) {
+                  player.hp = Math.max(0, player.hp - e.damage);
+                  registerPromotionDamageTaken();
+                  damageOverlay = 1;
+                  triggerScreenShake(18, 0.20, 18);
+                  updatePlayerStatus();
+                } else registerPromotionDashEvasion();
+              }
+              e.attackState = 'idle';
+              e.attackTimer = e.attackCooldown;
+            }
+          } else if (dist > e.attackRange) {
+            const nx = dx / dist, ny = dy / dist;
+            let ex = e.x + nx * e.speed * dt;
+            let ey = e.y + ny * e.speed * dt;
+            ex = Math.max(left, Math.min(right, ex));
+            ey = Math.max(top, Math.min(bottom, ey));
+            e.x = ex; e.y = ey;
+          } else if (e.attackTimer <= 0 && player.hp > 0) {
+            e.attackDirX = dx / dist; e.attackDirY = dy / dist;
+            e.attackState = 'windup';
+            e.windupTimer = 0.4;
+          }
         }
-      } else if (dist > e.attackRange) {
-        const nx = dx / dist, ny = dy / dist;
-        let ex = e.x + nx * e.speed * dt;
-        let ey = e.y + ny * e.speed * dt;
-        ex = Math.max(left, Math.min(right, ex));
-        ey = Math.max(top, Math.min(bottom, ey));
-        e.x = ex; e.y = ey;
-      } else if (e.attackTimer <= 0 && player.hp > 0) {
-        e.attackDirX = dx / dist; e.attackDirY = dy / dist;
-        e.attackState = 'windup';
-        e.windupTimer = 0.4;
+      } else {
+        e.attackTimer = Math.max(0, e.attackTimer - dt);
+        const dx = player.x - e.x;
+        const dy = player.y - e.y;
+        const dist = Math.hypot(dx, dy) || 0.0001;
+
+        if (e.attackState === 'windup') {
+          e.windupTimer -= dt;
+          if (e.windupTimer <= 0) {
+            const lunge = e.attackLunge || 0;
+            e.x = Math.max(left, Math.min(right, e.x + e.attackDirX * lunge));
+            e.y = Math.max(top, Math.min(bottom, e.y + e.attackDirY * lunge));
+            spawnEnemyAttackVfx(e);
+            playEnemyMeleeSound();
+            const pdx = player.x - e.x, pdy = player.y - e.y;
+            const pDist = Math.hypot(pdx, pdy) || 0.0001;
+            const dot = (pdx / pDist) * e.attackDirX + (pdy / pDist) * e.attackDirY;
+            if (pDist <= e.attackRange && dot >= 0) {
+              if (!player.dash || player.dash.invulnTimer <= 0) {
+                player.hp = Math.max(0, player.hp - e.damage);
+                registerPromotionDamageTaken();
+                damageOverlay = 1;
+                triggerScreenShake(18, 0.20, 18);
+                updatePlayerStatus();
+              } else registerPromotionDashEvasion();
+            }
+            e.attackState = 'idle';
+            e.attackTimer = e.attackCooldown;
+          }
+        } else if (dist > e.attackRange) {
+          const nx = dx / dist, ny = dy / dist;
+          let ex = e.x + nx * e.speed * dt;
+          let ey = e.y + ny * e.speed * dt;
+          ex = Math.max(left, Math.min(right, ex));
+          ey = Math.max(top, Math.min(bottom, ey));
+          e.x = ex; e.y = ey;
+        } else if (e.attackTimer <= 0 && player.hp > 0) {
+          e.attackDirX = dx / dist; e.attackDirY = dy / dist;
+          e.attackState = 'windup';
+          e.windupTimer = 0.4;
+        }
       }
 
       // 서로 완전히 겹치지 않도록 아주 가볍게 밀어낸다.
@@ -2175,6 +2469,7 @@ mix-blend-mode:screen}
 
   function damageEnemy(enemy, amount) {
     if (enemy.death > 0) return;
+    if (enemy.type === 'knight' && enemy.chargeState === KNIGHT_CHARGE_STATE) return;
     enemy.hp -= amount;
     enemy.hitFlash = 1;
     spawnEnemyHitVfx(enemy);
@@ -2259,6 +2554,291 @@ mix-blend-mode:screen}
       p.rot += p.spin * dt;
       if (p.life <= 0) enemyDeathVfx.splice(i, 1);
     }
+  }
+
+  function readLocalSaves() {
+    try {
+      const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter(s => s && s.version === SAVE_VERSION) : [];
+    } catch (err) {
+      console.warn('저장 데이터를 읽을 수 없습니다.', err);
+      return [];
+    }
+  }
+
+  function writeLocalSaves(saves) {
+    try {
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(saves));
+    } catch (err) {
+      console.warn('저장 데이터를 기록할 수 없습니다.', err);
+    }
+  }
+
+  function createSaveId() {
+    return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function countClearedRooms() {
+    return [...rooms.values()].filter(r => r.type !== 'start' && r.cleared).length;
+  }
+
+  function isRunComplete() {
+    const playableRooms = [...rooms.values()].filter(r => r.type !== 'start');
+    return playableRooms.length > 0 && playableRooms.every(r => r.cleared);
+  }
+
+  function snapshotPlayer() {
+    return {
+      x: player.x, y: player.y, angle: player.angle,
+      hp: player.hp, maxHp: player.maxHp,
+      damage: player.damage, fireRate: player.fireRate,
+      magazineSize: player.magazineSize, ammo: player.ammo,
+      reloadTime: player.reloadTime, projectileSpeed: player.projectileSpeed,
+      projectileRadius: player.projectileRadius, speed: player.speed,
+      fireCooldown: player.fireCooldown,
+      reloadTimer: player.reloadTimer, reloadTotalTime: player.reloadTotalTime,
+      reloading: false, malfunction: false,
+      dash: {
+        charges: player.dash.charges,
+        maxCharges: player.dash.maxCharges,
+        rechargeTimer: player.dash.rechargeTimer
+      }
+    };
+  }
+
+  function restorePlayer(snapshot) {
+    const base = snapshot || {};
+    player = {
+      ...player,
+      ...base,
+      reloadTotalTime: Number(base.reloadTotalTime ?? player.reloadTime),
+      reloading: false,
+      malfunction: false,
+      spawn: null,
+      dash: {
+        ...player.dash,
+        ...(base.dash || {}),
+        active: false, elapsed: 0, duration: DASH_DURATION,
+        speed: DASH_SPEED, vx: 0, vy: 0,
+        invulnTimer: 0, meleeWindow: 0, meleeUsed: false
+      }
+    };
+    player.radius = PLAYER_RADIUS_RATIO;
+  }
+
+  function snapshotRooms() {
+    return [...rooms.entries()].map(([roomKey, r]) => ({
+      key: roomKey,
+      x: r.x, y: r.y, w: r.w, h: r.h, type: r.type,
+      connections: { ...(r.connections || {}) },
+      entered: !!r.entered, cleared: !!r.cleared, locked: false
+    }));
+  }
+
+  function saveGame(reason = 'room-transition') {
+    if (!gameActive || !rooms.size) return;
+    if (isRunComplete()) {
+      finishCurrentRun();
+      return;
+    }
+
+    if (!activeSaveId) activeSaveId = createSaveId();
+
+    const saveData = {
+      version: SAVE_VERSION,
+      id: activeSaveId,
+      title: 'TITLE',
+      difficulty: selectedDifficulty,
+      floor: 1,
+      currentKey,
+      discoveredRooms: [...discoveredRooms],
+      rooms: snapshotRooms(),
+      player: snapshotPlayer(),
+      rankState: { ...rankState },
+      startedAt: runStartedAt,
+      savedAt: Date.now(),
+      reason
+    };
+
+    const saves = readLocalSaves().filter(s => s.id !== activeSaveId);
+    saves.push(saveData);
+    saves.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    writeLocalSaves(saves.slice(0, MAX_SAVE_SLOTS));
+    renderSaveList();
+  }
+
+  function removeSave(saveId) {
+    if (!saveId) return;
+    writeLocalSaves(readLocalSaves().filter(s => s.id !== saveId));
+  }
+
+  function finishCurrentRun() {
+    removeSave(activeSaveId);
+    activeSaveId = null;
+    gameActive = false;
+    closeMap(false);
+    renderSaveList();
+  }
+
+  function clearTransientCombatState() {
+    projectiles.length = 0;
+    enemies.length = 0;
+    enemyDeathVfx.length = 0;
+    enemyHitVfx.length = 0;
+    enemyAttackVfx.length = 0;
+    spawnVfx.length = 0;
+    muzzleVfx.length = 0;
+    dustVfx.length = 0;
+    meleeVfx.length = 0;
+    dashLightVfx.length = 0;
+    dashGhostVfx.length = 0;
+    afterimageStrength = 0;
+    afterimageTime = 0;
+  }
+
+  function startNewGame() {
+    activeSaveId = createSaveId();
+    runStartedAt = Date.now();
+    gameActive = true;
+    applyDifficulty();
+    generateDungeon();
+    titleScreen.classList.add('closed');
+    setTimeout(() => canvas.focus?.(), 120);
+  }
+
+  function restartCurrentRun() {
+    removeSave(activeSaveId);
+    activeSaveId = createSaveId();
+    runStartedAt = Date.now();
+    gameActive = true;
+    applyDifficulty();
+    generateDungeon();
+  }
+
+  function loadSavedGame(saveId) {
+    const save = readLocalSaves().find(s => s.id === saveId);
+    if (!save) {
+      renderSaveList();
+      return;
+    }
+
+    selectedDifficulty = DIFFICULTY[save.difficulty] ? save.difficulty : 'normal';
+    activeSaveId = save.id;
+    runStartedAt = save.startedAt || Date.now();
+    gameActive = true;
+
+    rooms = new Map();
+    for (const data of (save.rooms || [])) {
+      rooms.set(data.key || key(data.x, data.y), {
+        x: data.x, y: data.y, w: data.w, h: data.h,
+        type: data.type,
+        connections: { ...(data.connections || {}) },
+        entered: !!data.entered,
+        cleared: !!data.cleared,
+        locked: false
+      });
+    }
+
+    currentKey = save.currentKey || '0,0';
+    discoveredRooms = new Set(save.discoveredRooms || ['0,0']);
+
+    Object.assign(rankState, {
+      rankIndex: Number(save.rankState?.rankIndex || 0),
+      progress: Number(save.rankState?.progress || 0),
+      combo: Number(save.rankState?.combo || 0),
+      comboTimer: Number(save.rankState?.comboTimer || 0),
+      lastKillAt: Number(save.rankState?.lastKillAt ?? -Infinity),
+      time: Number(save.rankState?.time || 0),
+      roomTookDamage: !!save.rankState?.roomTookDamage,
+      totalKills: Number(save.rankState?.totalKills || 0),
+      combatGrace: Number(save.rankState?.combatGrace || 0),
+      heat: Number(save.rankState?.heat || promotionHeatFloor()),
+      scoreBurst: Number(save.rankState?.scoreBurst || 0),
+      decayLogTimer: Number(save.rankState?.decayLogTimer || 0),
+      lastKnownCombat: !!save.rankState?.lastKnownCombat
+    });
+
+    restorePlayer(save.player);
+    clearTransientCombatState();
+    closeMap(false);
+
+    resizeViewport();
+    const room = getCurrentRoom();
+    if (!room) {
+      startNewGame();
+      return;
+    }
+    centerCameraOnPlayer(true);
+
+    if (room.type !== 'start' && !room.cleared) {
+      room.locked = true;
+      spawnRoomEnemies();
+    } else {
+      room.locked = false;
+    }
+
+    updateHUD();
+    renderMinimap();
+    updatePromotionHUD();
+    titleScreen.classList.add('closed');
+    setTimeout(() => canvas.focus?.(), 120);
+  }
+
+  function formatSaveTime(ts) {
+    try {
+      return new Date(ts).toLocaleString('ko-KR', { dateStyle:'short', timeStyle:'short' });
+    } catch {
+      return '';
+    }
+  }
+
+  function renderSaveList() {
+    const list = document.getElementById('save-list');
+    if (!list) return;
+    const saves = readLocalSaves().sort((a,b) => (b.savedAt || 0) - (a.savedAt || 0));
+    list.innerHTML = '';
+
+    if (!saves.length) {
+      list.innerHTML = '<div class="save-empty">NO SAVED GAMES</div>';
+      return;
+    }
+
+    for (const save of saves) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'save-card';
+      const current = save.rooms?.find(r => r.key === save.currentKey);
+      const cleared = (save.rooms || []).filter(r => r.type !== 'start' && r.cleared).length;
+      const total = (save.rooms || []).filter(r => r.type !== 'start').length;
+      card.innerHTML = `
+        <div class="save-main">
+          <div class="save-title">${save.difficulty?.toUpperCase() || 'NORMAL'} · FLOOR ${save.floor || 1}</div>
+          <div class="save-meta">
+            ROOM ${current ? `${current.x}, ${current.y}` : '0, 0'} · CLEARED ${cleared}/${total}<br>
+            SAVED ${formatSaveTime(save.savedAt)}
+          </div>
+        </div>
+        <div class="save-continue">CONTINUE</div>
+      `;
+      bindUIAction(card, () => loadSavedGame(save.id));
+      list.appendChild(card);
+    }
+  }
+
+  function showTitleView(viewId) {
+    document.querySelectorAll('.title-view').forEach(v => v.classList.remove('active'));
+    const view = document.getElementById(viewId);
+    if (view) view.classList.add('active');
+  }
+
+  function prepareDifficultyDetails() {
+    difficultyCards.forEach(card => {
+      const difficulty = card.dataset.difficulty;
+      const el = card.querySelector('.difficulty-details');
+      if (el) el.textContent = DIFFICULTY_DETAILS[difficulty] || '';
+    });
   }
 
   function applyDifficulty() {
@@ -2850,7 +3430,7 @@ mix-blend-mode:screen}
 
   // 플레이어 제어 및 카메라 데드존 로직
   function update(dt) {
-    if (mapOpen) return;
+    if (!gameActive || mapOpen) return;
 
     updatePromotionSystem(dt);
 
@@ -3209,6 +3789,7 @@ mix-blend-mode:screen}
     }
     centerCameraOnPlayer(true);
     updateHUD(); renderMinimap();
+    saveGame('room-transition');
   }
 
   function resizeTrailCanvas() {
@@ -3416,6 +3997,79 @@ mix-blend-mode:screen}
       ctx.ellipse(0, tileSize * 0.37, s * 0.86, s * 0.22, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      if (e.type === 'knight') {
+        const knightActive = e.chargeState === KNIGHT_CHARGE_STATE;
+        const knightStunned = e.chargeState === KNIGHT_STUN_STATE;
+        const bodyGrad = ctx.createLinearGradient(-s, -s * 0.8, s, s * 0.78);
+        bodyGrad.addColorStop(0, e.hitFlash > 0 ? '#fff0cf' : (knightActive ? '#ffe2a8' : '#e8e5df'));
+        bodyGrad.addColorStop(0.35, e.hitFlash > 0 ? '#e0a24b' : (knightActive ? '#d88b34' : '#b8b2aa'));
+        bodyGrad.addColorStop(0.76, e.hitFlash > 0 ? '#9c4a1e' : (knightActive ? '#7c401e' : '#615d58'));
+        bodyGrad.addColorStop(1, '#312d29');
+        ctx.fillStyle = bodyGrad;
+
+        // 나이트 머리/목 실루엣
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.34, s * 0.61);
+        ctx.quadraticCurveTo(-s * 0.05, s * 0.72, s * 0.48, s * 0.52);
+        ctx.quadraticCurveTo(s * 0.62, s * 0.20, s * 0.50, -s * 0.18);
+        ctx.quadraticCurveTo(s * 0.39, -s * 0.44, s * 0.22, -s * 0.68);
+        ctx.lineTo(s * 0.02, -s * 0.86);
+        ctx.lineTo(-s * 0.20, -s * 0.62);
+        ctx.quadraticCurveTo(-s * 0.43, -s * 0.35, -s * 0.47, -s * 0.02);
+        ctx.quadraticCurveTo(-s * 0.51, s * 0.33, -s * 0.34, s * 0.61);
+        ctx.closePath();
+        ctx.fill();
+
+        // 주둥이와 귀
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.18, -s * 0.61);
+        ctx.lineTo(s * 0.38, -s * 0.50);
+        ctx.lineTo(s * 0.23, -s * 0.30);
+        ctx.lineTo(-s * 0.18, -s * 0.34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.18, -s * 0.60);
+        ctx.lineTo(-s * 0.04, -s * 0.92);
+        ctx.lineTo(s * 0.08, -s * 0.66);
+        ctx.closePath();
+        ctx.fill();
+
+        // 목 아래와 베이스
+        ctx.fillRect(-s * 0.27, -s * 0.24, s * 0.42, s * 0.38);
+        ctx.beginPath();
+        ctx.ellipse(0, s * 0.63, s * 0.68, s * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = knightActive ? 'rgba(255,201,108,0.72)' : 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = Math.max(1, tileSize * 0.022);
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.16, -s * 0.54);
+        ctx.quadraticCurveTo(s * 0.16, -s * 0.37, s * 0.22, s * 0.14);
+        ctx.stroke();
+
+        // 돌진 중에는 저지불가 상태를 알아보기 쉽게 짧은 궤적/링으로 표시
+        if (knightActive && spawnDrop < 0.05) {
+          const pulse = 0.62 + 0.26 * Math.sin(performance.now() * 0.024 + e.seed);
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = `rgba(255,143,48,${0.48 * pulse})`;
+          ctx.lineWidth = Math.max(2, tileSize * 0.045);
+          ctx.setLineDash([tileSize * 0.12, tileSize * 0.09]);
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 0.86, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        if (knightStunned && spawnDrop < 0.05) {
+          ctx.globalCompositeOperation = 'screen';
+          ctx.strokeStyle = `rgba(115,186,255,${0.52 + 0.20 * Math.sin(performance.now() * 0.018)})`;
+          ctx.lineWidth = Math.max(2, tileSize * 0.03);
+          ctx.beginPath();
+          ctx.arc(0, -s * 0.34, s * 0.20, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else {
       // 체스 폰의 마블 실루엣
       const bodyGrad = ctx.createLinearGradient(-s, -s * 0.2, s, s * 0.72);
       bodyGrad.addColorStop(0, e.hitFlash > 0 ? '#fff4cf' : '#faf9f5');
@@ -3491,6 +4145,7 @@ mix-blend-mode:screen}
         ctx.fillRect(-barW / 2, barY, barW * Math.max(0, e.hp / e.maxHp), barH);
       }
 
+      }
       ctx.restore();
     }
   }
@@ -3995,6 +4650,7 @@ mix-blend-mode:screen}
     updateHUD();
     renderMinimap();
     closeMap(true);
+    if (changedRoom) saveGame('map-room-transition');
   }
 
 
@@ -4318,27 +4974,66 @@ mix-blend-mode:screen}
     mapStage.addEventListener('touchcancel', mapTouchEnd, { passive: true });
   }
 
-  // 타이틀 / 난이도 선택
+  // 타이틀 / 메뉴 / 난이도
   const titleScreen = document.getElementById('title-screen');
   const difficultyCards = [...document.querySelectorAll('.difficulty-card')];
   const startGameButton = document.getElementById('start-game');
 
+  prepareDifficultyDetails();
+
+  function setSelectedDifficulty(difficulty) {
+    selectedDifficulty = difficulty;
+    difficultyCards.forEach(card => card.classList.toggle('selected', card.dataset.difficulty === difficulty));
+  }
+
   difficultyCards.forEach(card => {
-    bindUIAction(card, () => {
-      selectedDifficulty = card.dataset.difficulty;
-      difficultyCards.forEach(c => c.classList.toggle('selected', c === card));
+    bindUIAction(card, () => setSelectedDifficulty(card.dataset.difficulty));
+    card.addEventListener('mouseenter', () => {
+      difficultyHoverCard = card;
+      if (leftShiftHeld) card.classList.add('details-open');
+    });
+    card.addEventListener('mouseleave', () => {
+      card.classList.remove('details-open');
+      if (difficultyHoverCard === card) difficultyHoverCard = null;
     });
   });
 
-  bindUIAction(startGameButton, () => {
-    applyDifficulty();
-    generateDungeon();
-    titleScreen.classList.add('closed');
-    setTimeout(() => canvas.focus?.(), 550);
+  bindUIAction(document.getElementById('new-game-menu'), () => {
+    setSelectedDifficulty('normal');
+    showTitleView('difficulty-view');
   });
 
-  // 게임 시작 전에도 렌더 루프는 준비 상태로 유지한다.
+  bindUIAction(document.getElementById('continue-menu'), () => {
+    renderSaveList();
+    showTitleView('continue-view');
+  });
+
+  bindUIAction(document.getElementById('howto-menu'), () => {
+    showTitleView('howto-view');
+  });
+
+  bindUIAction(document.getElementById('difficulty-back'), () => showTitleView('main-menu-view'));
+  bindUIAction(document.getElementById('continue-back'), () => showTitleView('main-menu-view'));
+  bindUIAction(document.getElementById('howto-back'), () => showTitleView('main-menu-view'));
+  bindUIAction(startGameButton, startNewGame);
+  bindUIAction(document.getElementById('regen'), restartCurrentRun);
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Shift' && e.location === 1) {
+      leftShiftHeld = true;
+      if (difficultyHoverCard) difficultyHoverCard.classList.add('details-open');
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'Shift' && e.location === 1) {
+      leftShiftHeld = false;
+      difficultyCards.forEach(card => card.classList.remove('details-open'));
+    }
+  });
+
+  // 메뉴 뒤 배경 렌더를 위한 비활성 상태의 초기 던전만 준비한다.
   generateDungeon();
+  renderSaveList();
   function gameLoop(now) {
     const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
